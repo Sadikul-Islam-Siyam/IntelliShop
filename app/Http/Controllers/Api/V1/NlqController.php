@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Services\Ai\DatabaseChatbotService;
 use App\Services\AuditLogger;
 use App\Services\Nlq\AnswerComposer;
 use App\Services\Nlq\NlqAuthorizer;
@@ -27,8 +28,49 @@ class NlqController extends Controller
         protected NlqIntentService $nlqIntentService,
         protected NlqAuthorizer $nlqAuthorizer,
         protected WhitelistedQueryRegistry $queryRegistry,
-        protected AnswerComposer $answerComposer
-    ) {}
+        protected AnswerComposer $answerComposer,
+        protected ?DatabaseChatbotService $chatbotService = null
+    ) {
+        $this->chatbotService = $chatbotService ?? app(DatabaseChatbotService::class);
+    }
+
+    /**
+     * POST /api/v1/nlq/chat
+     * Multi-turn AI Database Chatbot powered by Gemini + 5-layer read-only SQL sandbox.
+     */
+    public function chat(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:1000'],
+            'history' => ['nullable', 'array', 'max:12'],
+            'history.*.role' => ['required_with:history', 'string', 'in:user,assistant'],
+            'history.*.content' => ['required_with:history', 'string', 'max:1000'],
+        ]);
+
+        $user = $request->user();
+        $result = $this->chatbotService->chat(
+            message: (string) $validated['message'],
+            user: $user,
+            history: $validated['history'] ?? []
+        );
+
+        AuditLogger::log(
+            $user?->id,
+            'nlq.chat',
+            'nlq_queries',
+            null,
+            [
+                'message' => mb_substr((string) $validated['message'], 0, 250),
+                'mode' => $result['mode'] ?? 'unknown',
+                'engine' => $result['metadata']['engine'] ?? 'unknown',
+                'tables_used' => $result['tables_used'] ?? [],
+                'row_count' => $result['table']['count'] ?? 0,
+            ],
+            $request->ip()
+        );
+
+        return response()->json($result);
+    }
 
     /**
      * POST /api/v1/nlq/ask
@@ -121,7 +163,8 @@ class NlqController extends Controller
         $queryResult = $this->queryRegistry->execute($intent, $scopedSlots);
 
         // 4. Compose complete answer with evidence citations (#63)
-        $composed = $this->answerComposer->compose($intent, $scopedSlots, $queryResult, $rawQuery, $confidence);
+        $resolver = (string) ($resolved['resolver'] ?? 'deterministic');
+        $composed = $this->answerComposer->compose($intent, $scopedSlots, $queryResult, $rawQuery, $confidence, $resolver);
 
         // 5. Audit log entry (#63, #5)
         AuditLogger::log(
@@ -132,6 +175,7 @@ class NlqController extends Controller
             [
                 'query' => $rawQuery,
                 'intent' => $intent,
+                'resolver' => $resolver,
                 'slots' => $scopedSlots,
                 'row_count' => $queryResult['count'],
                 'execution_time_ms' => $queryResult['execution_time_ms'],

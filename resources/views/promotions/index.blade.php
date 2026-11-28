@@ -55,6 +55,35 @@
             </div>
         </div>
 
+        <div class="card" style="padding: 1.25rem 1.5rem; margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.85rem;">
+                <div>
+                    <h3 style="margin: 0 0 0.2rem 0;">AI Smart Campaign Writer</h3>
+                    <p style="margin: 0; font-size: 0.85rem; color: #64748b;">Auto-drafts a targeted BDT campaign combining Customer Segments, Market Basket cross-sell pairs, and Expiring Batch markdowns.</p>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                    <select id="ai-promo-segment" style="padding: 0.45rem 0.75rem; border-radius: 7px; border: 1px solid #cbd5e1;">
+                        <option value="VIP">VIP Customers</option>
+                        <option value="Regular">Regular Shoppers</option>
+                        <option value="At-Risk">At-Risk Customers</option>
+                        <option value="New">New Members</option>
+                    </select>
+                    <button type="button" id="btn-ai-promo-draft" class="is-btn">Draft with Gemini AI</button>
+                </div>
+            </div>
+            <div id="ai-promo-preview" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #2563eb; border-radius: 8px; padding: 1rem 1.25rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+                    <strong id="ai-draft-subject" style="color: #0f172a; font-size: 0.95rem;"></strong>
+                    <span id="ai-draft-engine" class="is-badge is-badge-info"></span>
+                </div>
+                <p id="ai-draft-body" style="margin: 0 0 0.5rem 0; color: #334155; font-size: 0.9rem; line-height: 1.55;"></p>
+                <div style="font-size: 0.8rem; color: #64748b;">
+                    <strong>CTA:</strong> <span id="ai-draft-cta"></span> &bull;
+                    <strong>Context:</strong> <span id="ai-draft-context"></span>
+                </div>
+            </div>
+        </div>
+
         <div class="action-banner">
             <div>
                 <h3 style="margin: 0 0 6px 0; font-size: 18px; font-weight: 700;">Trigger Promotion Run (artisan promotions:send)</h3>
@@ -130,5 +159,47 @@
     </main>
 
     @include('partials.footer')
+    <script>
+        (function () {
+            const btn = document.getElementById('btn-ai-promo-draft');
+            const seg = document.getElementById('ai-promo-segment');
+            const box = document.getElementById('ai-promo-preview');
+            if (!btn || !seg || !box) return;
+
+            btn.addEventListener('click', async () => {
+                const orig = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<span class="is-spinner"></span>Drafting...';
+                try {
+                    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+                    const res = await fetch('{{ route('promotions.ai-draft') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: JSON.stringify({ segment: seg.value }),
+                    });
+                    const json = await res.json();
+                    const d = json.data || {};
+                    document.getElementById('ai-draft-subject').textContent = d.subject || '';
+                    document.getElementById('ai-draft-body').textContent = d.body || '';
+                    document.getElementById('ai-draft-cta').textContent = d.call_to_action || '';
+                    document.getElementById('ai-draft-context').textContent = d.context_summary || '';
+                    const badge = document.getElementById('ai-draft-engine');
+                    badge.textContent = d.engine === 'gemini' ? 'Gemini AI' : 'Smart Template';
+                    badge.className = 'is-badge ' + (d.engine === 'gemini' ? 'is-badge-success' : 'is-badge-info');
+                    box.style.display = 'block';
+                } catch (e) {
+                    if (window.IntelliShopUX) window.IntelliShopUX.toast('Could not generate campaign draft.', 'error');
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = orig;
+                }
+            });
+        })();
+    </script>
 </body>
 </html>

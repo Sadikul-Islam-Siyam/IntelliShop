@@ -171,6 +171,7 @@ Route::prefix('v1')->group(function () {
         Route::middleware('role:admin,super-admin,branch-manager,inventory-manager,purchase-manager,sales-employee,system-analyst')->group(function () {
             Route::post('nlq/resolve', [\App\Http\Controllers\Api\V1\NlqController::class, 'resolve'])->name('api.v1.nlq.resolve');
             Route::post('nlq/ask', [\App\Http\Controllers\Api\V1\NlqController::class, 'ask'])->name('api.v1.nlq.ask');
+            Route::post('nlq/chat', [\App\Http\Controllers\Api\V1\NlqController::class, 'chat'])->name('api.v1.nlq.chat');
         });
     });
 

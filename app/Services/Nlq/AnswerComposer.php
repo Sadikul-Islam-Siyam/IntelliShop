@@ -2,16 +2,23 @@
 
 namespace App\Services\Nlq;
 
+use App\Services\Ai\GeminiClient;
+
 /**
  * AnswerComposer (Sub-Feature #63)
  *
  * Synthesizes a structured analytical response comprising:
- *  1. Plain-English narrative answer highlighting key findings
+ *  1. Plain-English narrative answer highlighting key findings (optionally polished by Gemini)
  *  2. Formatted tabular dataset (columns & rows)
  *  3. Verifiable evidence sources and filter constraints
  */
 class AnswerComposer
 {
+    public function __construct(
+        protected ?GeminiClient $geminiClient = null
+    ) {
+        $this->geminiClient = $geminiClient ?? app(GeminiClient::class);
+    }
     /**
      * Map of intents to underlying primary database entities / tables for evidence citations.
      */
@@ -44,13 +51,29 @@ class AnswerComposer
         array $slots,
         array $queryResult,
         string $rawQuery,
-        float $confidence = 1.0
+        float $confidence = 1.0,
+        string $resolver = 'deterministic'
     ): array {
         $rows = $queryResult['rows'];
         $count = $queryResult['count'];
         $executionTimeMs = $queryResult['execution_time_ms'];
 
         $narrative = $this->composeNarrative($intent, $slots, $rows, $count);
+        $narrativeEngine = 'deterministic';
+
+        if (
+            $count > 0
+            && (bool) config('services.gemini.narrative_enabled', true)
+            && $this->geminiClient
+            && $this->geminiClient->isConfigured()
+        ) {
+            $polished = $this->polishNarrativeWithGemini($rawQuery, $intent, $rows, $count);
+            if ($polished !== null) {
+                $narrative = $polished;
+                $narrativeEngine = 'gemini';
+            }
+        }
+
         $sources = $this->composeSources($intent, $slots, $count, $executionTimeMs);
 
         return [
@@ -68,8 +91,36 @@ class AnswerComposer
                 'execution_time_ms' => $executionTimeMs,
                 'generated_at' => now()->toIso8601String(),
                 'filters_applied' => $slots,
+                'resolver' => $resolver,
+                'narrative_engine' => $narrativeEngine,
             ],
         ];
+    }
+
+    /**
+     * Use Gemini to write a crisp 2-sentence executive summary grounded strictly in verified DB rows.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    protected function polishNarrativeWithGemini(string $rawQuery, string $intent, array $rows, int $count): ?string
+    {
+        $sampleRows = array_slice($rows, 0, 10);
+        $payload = json_encode([
+            'question' => $rawQuery,
+            'intent' => $intent,
+            'total_rows' => $count,
+            'rows_preview' => $sampleRows,
+            'currency' => 'BDT (৳)',
+        ], JSON_UNESCAPED_UNICODE);
+
+        $text = $this->geminiClient?->generateText(
+            systemInstruction: 'You are IntelliShop\'s retail analytics assistant. Answer the user\'s question in 1 to 2 crisp sentences using ONLY the verified numbers and facts in the JSON rows. Use BDT (৳) for currency. Never invent figures or mention SQL.',
+            input: $payload ?: '{}',
+            temperature: 0.2,
+            maxOutputTokens: 180
+        );
+
+        return ($text !== null && trim($text) !== '') ? trim($text) : null;
     }
 
     /**

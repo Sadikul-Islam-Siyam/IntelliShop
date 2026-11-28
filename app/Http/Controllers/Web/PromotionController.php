@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\ProductPromotion;
+use App\Services\Ai\PromotionDraftService;
 use App\Services\PromotionEngineService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -37,5 +39,20 @@ class PromotionController extends Controller
             'success',
             "Promotions processed: {$result['dispatched_count']} queued/sent, {$result['skipped_count']} customers skipped (no active discount match)."
         );
+    }
+
+    public function aiDraft(Request $request, PromotionDraftService $draftService): JsonResponse
+    {
+        $validated = $request->validate([
+            'segment' => ['nullable', 'string', 'max:50'],
+            'goal' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $draft = $draftService->draftCampaign(
+            segment: (string) ($validated['segment'] ?? 'VIP'),
+            goal: $validated['goal'] ?? null
+        );
+
+        return response()->json(['data' => $draft]);
     }
 }
