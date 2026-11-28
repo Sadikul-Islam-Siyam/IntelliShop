@@ -32,6 +32,28 @@
             </div>
         </div>
 
+        @if(!empty($briefing))
+            <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid #2563eb !important;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
+                            <strong style="font-size: 0.95rem; color: #0f172a;">Today's Action Plan</strong>
+                            <span class="is-badge {{ ($briefing['engine'] ?? '') === 'gemini' ? 'is-badge-success' : 'is-badge-info' }}">
+                                {{ ($briefing['engine'] ?? '') === 'gemini' ? 'Gemini AI Briefing' : 'Smart Briefing' }}
+                            </span>
+                        </div>
+                        <p style="margin: 0; font-size: 0.9rem; color: #334155;">{{ $briefing['headline'] }}</p>
+                    </div>
+                    <a href="{{ request()->fullUrlWithQuery(['refresh_briefing' => 1]) }}" class="is-btn is-btn-sm is-btn-secondary">Refresh Briefing</a>
+                </div>
+                <ul style="margin: 0; padding-left: 1.25rem; color: #475569; font-size: 0.875rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                    @foreach($briefing['bullets'] ?? [] as $bullet)
+                        <li>{{ $bullet }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         @if(!empty($widgets))
             @php $tones = ['blue', 'emerald', 'indigo', 'amber']; @endphp
             <div class="is-kpi-grid">

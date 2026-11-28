@@ -48,4 +48,9 @@ class NlqController extends Controller
     {
         return $this->index($request);
     }
+
+    public function chat(Request $request): \Illuminate\Http\JsonResponse
+    {
+        return $this->apiNlqController->chat($request);
+    }
 }

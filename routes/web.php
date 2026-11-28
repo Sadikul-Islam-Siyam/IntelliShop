@@ -46,6 +46,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/history', [\App\Http\Controllers\Web\CustomerHistoryController::class, 'index'])->name('customers.history.index');
         Route::get('/promotions', [\App\Http\Controllers\Web\PromotionController::class, 'index'])->name('promotions.index');
         Route::post('/promotions/send', [\App\Http\Controllers\Web\PromotionController::class, 'send'])->name('promotions.send');
+        Route::post('/promotions/ai-draft', [\App\Http\Controllers\Web\PromotionController::class, 'aiDraft'])->name('promotions.ai-draft');
     });
     Route::middleware('role:admin,branch-manager,sales-employee')->group(function () {
         Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
@@ -147,5 +148,6 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,super-admin,system-analyst,branch-manager,inventory-manager,purchase-manager,sales-employee')->group(function () {
         Route::get('/nlq', [\App\Http\Controllers\Web\NlqController::class, 'index'])->name('nlq.index');
         Route::post('/nlq/ask', [\App\Http\Controllers\Web\NlqController::class, 'ask'])->name('nlq.ask');
+        Route::post('/nlq/chat', [\App\Http\Controllers\Web\NlqController::class, 'chat'])->name('nlq.chat');
     });
 });

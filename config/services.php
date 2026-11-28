@@ -35,4 +35,14 @@ return [
         ],
     ],
 
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),
+        'fallback_model' => env('GEMINI_FALLBACK_MODEL', 'gemini-3.5-flash-lite'),
+        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1'),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 10),
+        'nlq_provider' => env('NLQ_PROVIDER', 'hybrid'),
+        'narrative_enabled' => (bool) env('GEMINI_NARRATIVE_ENABLED', true),
+    ],
+
 ];

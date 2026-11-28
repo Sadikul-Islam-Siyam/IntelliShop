@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Services\Ai\MorningBriefingService;
 use App\Services\DashboardWidgetService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 class DashboardController extends Controller
 {
     public function __construct(
-        protected DashboardWidgetService $widgetService
+        protected DashboardWidgetService $widgetService,
+        protected MorningBriefingService $briefingService
     ) {}
 
     /**
@@ -59,6 +61,11 @@ class DashboardController extends Controller
         }
 
         $widgets = $this->widgetService->getWidgetsForRole($user, $normalizedSlug);
+        $briefing = $this->briefingService->getBriefing(
+            $user,
+            $normalizedSlug,
+            $request->boolean('refresh_briefing')
+        );
 
         return view('dashboard', [
             'user' => $user,
@@ -66,6 +73,7 @@ class DashboardController extends Controller
             'roleSlug' => $normalizedSlug,
             'permissions' => $user->getPermissions(),
             'widgets' => $widgets,
+            'briefing' => $briefing,
         ]);
     }
 }
