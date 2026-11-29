@@ -13,13 +13,10 @@
     <main class="main-container">
         <div class="page-header">
             <div>
-                <h1 class="page-title">Two-Stage Supplier Evaluation &amp; SAW Ranking</h1>
-                <p class="page-subtitle">
-                    Stage 1 Eligibility Filter (Active, MOQ, Lead Time &le; {{ $evaluation['max_acceptable_lead_days'] ?? 14 }}d) &bull; Stage 2 Simple Additive Weighting (SAW)
-                </p>
+                <h1 class="page-title">Supplier SAW Ranking</h1>
             </div>
             <div>
-                <a href="{{ route('suppliers.index') }}" class="btn btn-secondary">&larr; Supplier Directory</a>
+                <a href="{{ route('suppliers.index') }}" class="btn btn-secondary">&larr; Suppliers</a>
             </div>
         </div>
 
@@ -101,18 +98,18 @@
         </div>
 
         <div class="card">
-            <div class="section-header">Stage 2: Ranked Eligible Suppliers (SAW Composite Score)</div>
+            <div class="section-header">Eligible Suppliers</div>
             <table>
                 <thead>
                     <tr>
                         <th>Rank</th>
                         <th>Supplier</th>
-                        <th>Unit Price (Cost)</th>
-                        <th>Lead Time (Cost)</th>
-                        <th>Fulfillment Rate (Benefit)</th>
-                        <th>MOQ / Multiple</th>
-                        <th>Normalized (r_p / r_l / r_r)</th>
-                        <th>SAW Score (S_i)</th>
+                        <th title="Unit Price (Cost criterion)">Unit Price</th>
+                        <th title="Lead Time (Cost criterion)">Lead Time</th>
+                        <th title="Fulfillment Rate (Benefit criterion)">Fulfillment</th>
+                        <th>MOQ / Mult</th>
+                        <th title="Normalized scores: Price / Lead Time / Fulfillment">Normalized</th>
+                        <th title="Simple Additive Weighting Composite Score (S_i)">SAW Score</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -135,7 +132,18 @@
                                 {{ number_format((float) ($row['normalized']['r_fulfillment'] ?? 0), 3) }}
                             </td>
                             <td>
-                                <span class="score-pill">{{ number_format((float) ($row['score'] ?? 0), 3) }}</span>
+                                @php
+                                    $sawScore = (float) ($row['score'] ?? 0);
+                                    $sawPct = min(100, max(4, (int) round($sawScore * 100)));
+                                @endphp
+                                <div class="is-meter">
+                                    <div class="is-meter-label">
+                                        <span class="score-pill">{{ number_format($sawScore, 3) }}</span>
+                                    </div>
+                                    <div class="is-meter-track">
+                                        <div class="is-meter-fill is-info" style="width: {{ $sawPct }}%;"></div>
+                                    </div>
+                                </div>
                             </td>
                         </tr>
                     @empty

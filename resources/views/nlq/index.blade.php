@@ -466,7 +466,7 @@
                     type="text"
                     id="chat-input"
                     name="message"
-                    value=""
+                    value="{{ request('q', '') }}"
                     autocomplete="off"
                     placeholder="Ask anything about sales, stock, suppliers, customers, or forecasts..."
                 >

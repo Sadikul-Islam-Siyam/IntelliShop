@@ -13,13 +13,10 @@
     <main class="main-container">
         <div class="page-header">
             <div>
-                <h1 class="page-title">Slow-Moving &amp; Overstock Detection</h1>
-                <p class="page-subtitle">
-                    Evaluating {{ $windowDays }}-day sell-through rate (threshold &lt; {{ number_format($slowMovingThreshold * 100, 0) }}%) and {{ $horizonDays }}-day cumulative forecast demand cover
-                </p>
+                <h1 class="page-title">Overstock &amp; Slow-Moving</h1>
             </div>
             <div>
-                <a href="{{ route('reorder.index', ['branch_id' => $selectedBranchId]) }}" class="btn btn-secondary">Replenishment &amp; ROP</a>
+                <a href="{{ route('reorder.index', ['branch_id' => $selectedBranchId]) }}" class="btn btn-secondary">Replenishment &rarr;</a>
             </div>
         </div>
 
@@ -72,27 +69,40 @@
                 <thead>
                     <tr>
                         <th>Product</th>
-                        <th>On-Hand Stock</th>
+                        <th>On Hand</th>
                         <th>Sold ({{ $windowDays }}d)</th>
-                        <th>Sell-Through Rate</th>
-                        <th>{{ $horizonDays }}d Forecast Demand</th>
-                        <th>Surplus Units</th>
-                        <th>Days of Cover</th>
-                        <th>Classification</th>
+                        <th>Sell-Through</th>
+                        <th>{{ $horizonDays }}d Demand</th>
+                        <th>Surplus</th>
+                        <th>Cover</th>
+                        <th>Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($evaluations as $row)
+                        @php
+                            $strPct = min(100, max(0, round(((float) ($row['sell_through_rate'] ?? 0)) * 100, 1)));
+                            $strClass = $strPct < 20 ? 'is-high' : ($strPct < 45 ? 'is-med' : 'is-low');
+                        @endphp
                         <tr>
                             <td>
-                                <div class="product-title">{{ $row['product']['name'] ?? 'Product' }}</div>
-                                <div class="sku-code">{{ $row['product']['sku'] ?? '' }}</div>
+                                <button type="button" class="is-product-link" data-product-drawer="{{ $row['product']['id'] ?? '' }}" data-branch-id="{{ $selectedBranchId ?? '' }}">
+                                    {{ $row['product']['name'] ?? 'Product' }}
+                                </button>
+                                <div class="sku-code" style="font-family:var(--is-mono);">{{ $row['product']['sku'] ?? '' }}</div>
                             </td>
                             <td>{{ number_format((float) ($row['available_stock'] ?? 0), 0) }}</td>
                             <td>{{ number_format((float) ($row['total_sold'] ?? 0), 0) }}</td>
                             <td>
-                                {{ number_format(((float) ($row['sell_through_rate'] ?? 0)) * 100, 1) }}%
-                                <div class="text-muted">Threshold: {{ number_format(((float) ($row['slow_moving_threshold'] ?? 0.20)) * 100, 0) }}%</div>
+                                <div class="is-meter">
+                                    <div class="is-meter-label">
+                                        <span>{{ number_format($strPct, 1) }}%</span>
+                                        <span style="color:#64748b;font-weight:500;">min {{ number_format(((float) ($row['slow_moving_threshold'] ?? 0.20)) * 100, 0) }}%</span>
+                                    </div>
+                                    <div class="is-meter-track">
+                                        <div class="is-meter-fill {{ $strClass }}" style="width: {{ max(4, $strPct) }}%;"></div>
+                                    </div>
+                                </div>
                             </td>
                             <td>{{ number_format((float) ($row['forecast_demand_horizon'] ?? 0), 1) }}</td>
                             <td>

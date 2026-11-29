@@ -74,6 +74,8 @@ Route::prefix('v1')->group(function () {
         Route::middleware('role:admin,super-admin,branch-manager,inventory-manager,purchase-manager,sales-employee,cashier,system-analyst')->group(function () {
             Route::get('crosssell/{product}', [\App\Http\Controllers\Api\V1\CrossSellController::class, 'show'])->name('api.v1.crosssell');
             Route::get('pos/substitutes/{product}', [\App\Http\Controllers\Api\V1\ProductSubstitutionController::class, 'show'])->name('api.v1.pos.substitutes');
+            Route::get('products/{product}/intelligence', [\App\Http\Controllers\Api\V1\ProductIntelligenceController::class, 'show'])->name('api.v1.products.intelligence');
+            Route::get('quick-search', [\App\Http\Controllers\Api\V1\ProductIntelligenceController::class, 'quickSearch'])->name('api.v1.quick-search');
         });
         Route::middleware('role:admin,super-admin,branch-manager,sales-employee,cashier')->group(function () {
             Route::get('customers', [CustomerController::class, 'index'])->name('api.v1.customers.index');

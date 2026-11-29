@@ -10,11 +10,6 @@
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
     <!-- Stylesheet -->
     <link rel="stylesheet" href="{{ asset('css/forecasts.css') }}">
 </head>
@@ -25,46 +20,58 @@
         <div class="page-header">
             <div>
                 <h1>
-                    Upcoming Demand Forecast
+                    Demand Forecast
                     <span class="tag-badge">{{ $branch?->name ?? 'Main Branch' }}</span>
                 </h1>
-                <p class="page-subtitle">
-                    Required product quantities (in units) for the upcoming {{ $horizonDays }} days.
-                </p>
             </div>
         </div>
 
         <!-- Product Summary Table -->
         <section class="card-panel">
-            <div class="card-panel-header">
-                <div class="card-panel-title">Required Quantity by Product (Upcoming {{ $horizonDays }} Days)</div>
-                <span class="pill pill-selected">Units Required</span>
+            <div class="card-panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                <div class="card-panel-title">{{ $horizonDays }}-Day Projected Units</div>
+                <form method="GET" action="{{ route('forecasts.index') }}" data-async-form data-async-target="#forecasts-results" style="display:flex;gap:8px;align-items:center;">
+                    <input type="search" name="search" value="{{ $search ?? '' }}" placeholder="Search product or SKU..." style="min-width:220px;">
+                    @if(!empty($search))
+                        <a href="{{ route('forecasts.index') }}" class="is-btn">Reset</a>
+                    @endif
+                </form>
             </div>
-            <div style="overflow-x: auto;">
+            <div id="forecasts-results" data-async-target style="overflow-x: auto;">
                 <table class="data-table">
                     <thead>
                         <tr>
                             <th>Product</th>
                             <th>SKU</th>
                             <th>Tomorrow</th>
-                            <th>Next 7 Days</th>
-                            <th>Next {{ $horizonDays }} Days Total</th>
-                            <th>Daily Average</th>
+                            <th>7-Day</th>
+                            <th>{{ $horizonDays }}-Day Total</th>
+                            <th>Daily Avg</th>
+                            <th style="text-align:right;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($productForecasts as $item)
                             <tr>
-                                <td style="font-weight: 700;">{{ $item['product_name'] }}</td>
-                                <td><span class="pill pill-baseline">{{ $item['sku'] }}</span></td>
-                                <td style="font-weight: 600;">{{ $item['next_day_units'] }} units</td>
-                                <td style="font-weight: 700; color: var(--accent);">{{ $item['next_7_days_units'] }} units</td>
-                                <td style="font-weight: 800; color: var(--success); font-size: 0.95rem;">{{ $item['total_horizon_units'] }} units</td>
-                                <td>{{ $item['avg_daily_units'] }} units / day</td>
+                                <td>
+                                    <button type="button" class="is-product-link" data-product-drawer="{{ $item['product_id'] }}" data-branch-id="{{ $branch?->id ?? 1 }}">
+                                        {{ $item['product_name'] }}
+                                    </button>
+                                </td>
+                                <td><span class="pill pill-baseline" style="font-family:var(--is-mono);">{{ $item['sku'] }}</span></td>
+                                <td style="font-weight: 600; font-family:var(--is-mono);">{{ $item['next_day_units'] }} u</td>
+                                <td style="font-weight: 700; color: var(--accent); font-family:var(--is-mono);">{{ $item['next_7_days_units'] }} u</td>
+                                <td style="font-weight: 800; color: var(--success); font-family:var(--is-mono);">{{ $item['total_horizon_units'] }} u</td>
+                                <td style="font-family:var(--is-mono);">{{ $item['avg_daily_units'] }} / day</td>
+                                <td style="text-align:right;">
+                                    <button type="button" class="is-btn" style="padding:4px 10px;font-size:12px;" data-product-drawer="{{ $item['product_id'] }}" data-branch-id="{{ $branch?->id ?? 1 }}">
+                                        Inspect &amp; Order
+                                    </button>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" style="text-align: center; color: #64748b;">No products available.</td>
+                                <td colspan="7" style="text-align: center; color: #64748b; padding: 28px;">No products matched your search.</td>
                             </tr>
                         @endforelse
                     </tbody>

@@ -80,7 +80,9 @@
                             <tr>
                                 <td>{{ $anomaly->detected_date?->format('Y-m-d') }}</td>
                                 <td>
-                                    <strong>{{ $anomaly->product?->name ?? 'Product' }}</strong>
+                                    <button type="button" class="is-product-link" data-product-drawer="{{ $anomaly->product_id }}" data-branch-id="{{ $anomaly->branch_id }}">
+                                        {{ $anomaly->product?->name ?? 'Product' }}
+                                    </button>
                                     <div style="font-size: 0.78rem; color: #64748b;">{{ $anomaly->branch?->name ?? 'Branch' }}</div>
                                 </td>
                                 <td>
