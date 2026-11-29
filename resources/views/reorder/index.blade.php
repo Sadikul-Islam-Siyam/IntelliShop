@@ -181,16 +181,23 @@
                                         @endif
                                     </td>
                                     <td style="text-align: right;">
+                                        @php
+                                            $canApprovePo = $user && $user->hasRole(['admin', 'super-admin', 'branch-manager', 'purchase-manager']);
+                                        @endphp
                                         @if($finalQty > 0 && !$isConflict)
-                                            <form method="POST" action="{{ route('reorder.approve') }}" style="display: inline-block;" data-async-action data-refresh-target="#reorder-results" data-success-message="Draft purchase order approved!">
-                                                @csrf
-                                                <input type="hidden" name="product_id" value="{{ $prod['id'] }}">
-                                                <input type="hidden" name="branch_id" value="{{ $selectedBranchId }}">
-                                                <input type="hidden" name="supplier_id" id="hidden_supplier_{{ $prod['id'] }}" value="{{ $supp['id'] ?? '' }}">
-                                                <input type="hidden" name="quantity" value="{{ $finalQty }}">
-                                                <input type="hidden" name="unit_price" id="hidden_price_{{ $prod['id'] }}" value="{{ $unitPrice }}">
-                                                <button type="submit" class="btn-approve" data-loading-text="Approving...">Approve Order</button>
-                                            </form>
+                                            @if($canApprovePo)
+                                                <form method="POST" action="{{ route('reorder.approve') }}" style="display: inline-block;" data-async-action data-refresh-target="#reorder-results" data-success-message="Draft purchase order approved!">
+                                                    @csrf
+                                                    <input type="hidden" name="product_id" value="{{ $prod['id'] }}">
+                                                    <input type="hidden" name="branch_id" value="{{ $selectedBranchId }}">
+                                                    <input type="hidden" name="supplier_id" id="hidden_supplier_{{ $prod['id'] }}" value="{{ $supp['id'] ?? '' }}">
+                                                    <input type="hidden" name="quantity" value="{{ $finalQty }}">
+                                                    <input type="hidden" name="unit_price" id="hidden_price_{{ $prod['id'] }}" value="{{ $unitPrice }}">
+                                                    <button type="submit" class="btn-approve" data-loading-text="Approving...">Approve Order</button>
+                                                </form>
+                                            @else
+                                                <button type="button" class="btn-approve-disabled" disabled title="Only Purchase Managers, Branch Managers, or Admins can approve POs (Separation of Duties)">View Only</button>
+                                            @endif
                                         @elseif($isConflict)
                                             <button type="button" class="btn-approve-disabled" disabled title="Cannot satisfy MOQ within capacity">Blocked</button>
                                         @else

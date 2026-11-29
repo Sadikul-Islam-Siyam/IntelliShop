@@ -11,10 +11,7 @@
     @include('partials.navbar')
     <main class="main-content" style="max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem;">
         <div class="card" style="margin-bottom: 1.5rem;">
-            <h2>Cycle Counts &amp; Physical Stock Reconciliation (#71)</h2>
-            <p class="welcome-subtitle">
-                Resolve phantom inventory screening alerts and audit discrepancies. Staff enter physical shelf counts; managers review, provide explanation, and approve signed inventory adjustments.
-            </p>
+            <h2>Cycle Counts</h2>
 
             @if(session('success'))
                 <div style="background: #dcfce7; color: #166534; padding: 0.85rem 1.25rem; border-radius: 8px; margin-top: 1rem; font-weight: 600;">

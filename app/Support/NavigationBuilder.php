@@ -75,7 +75,7 @@ class NavigationBuilder
                         'href' => route('promotions.index'),
                         'icon' => 'tag',
                         'match' => ['/promotions'],
-                        'roles' => ['admin', 'super-admin', 'branch-manager', 'sales-employee', 'cashier'],
+                        'roles' => ['admin', 'super-admin', 'branch-manager', 'sales-employee'],
                     ],
                     [
                         'label' => 'Suppliers',
@@ -170,6 +170,13 @@ class NavigationBuilder
             [
                 'group' => 'Administration',
                 'items' => [
+                    [
+                        'label' => 'Users',
+                        'href' => route('users.index'),
+                        'icon' => 'users',
+                        'match' => ['/users'],
+                        'roles' => ['admin', 'super-admin'],
+                    ],
                     [
                         'label' => 'Audit Logs',
                         'href' => route('audit-logs.index'),

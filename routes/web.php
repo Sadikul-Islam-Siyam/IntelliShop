@@ -44,6 +44,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/customers/{customer}/history', [\App\Http\Controllers\Web\CustomerHistoryController::class, 'show'])->name('customers.history');
         Route::get('/history', [\App\Http\Controllers\Web\CustomerHistoryController::class, 'index'])->name('customers.history.index');
+    });
+    Route::middleware('role:admin,super-admin,branch-manager,sales-employee')->group(function () {
         Route::get('/promotions', [\App\Http\Controllers\Web\PromotionController::class, 'index'])->name('promotions.index');
         Route::post('/promotions/send', [\App\Http\Controllers\Web\PromotionController::class, 'send'])->name('promotions.send');
         Route::post('/promotions/ai-draft', [\App\Http\Controllers\Web\PromotionController::class, 'aiDraft'])->name('promotions.ai-draft');
@@ -67,6 +69,18 @@ Route::middleware('auth')->group(function () {
         Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
         Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
     });
+    Route::middleware('role:admin,super-admin')->group(function () {
+        Route::get('/users', [\App\Http\Controllers\Web\UserController::class, 'index'])->name('users.index');
+        Route::post('/users', [\App\Http\Controllers\Web\UserController::class, 'store'])->name('users.store');
+        Route::put('/users/{managedUser}', [\App\Http\Controllers\Web\UserController::class, 'update'])->name('users.update');
+        Route::post('/users/{managedUser}/toggle-status', [\App\Http\Controllers\Web\UserController::class, 'toggleStatus'])->name('users.toggle-status');
+    });
+
+    // Personal Profile & Password Management (All authenticated roles)
+    Route::get('/profile', [\App\Http\Controllers\Web\ProfileController::class, 'show'])->name('profile.show');
+    Route::put('/profile', [\App\Http\Controllers\Web\ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [\App\Http\Controllers\Web\ProfileController::class, 'updatePassword'])->name('profile.password');
+
     Route::middleware('role:admin')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
@@ -101,6 +115,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,super-admin,system-analyst,branch-manager,inventory-manager,purchase-manager')->group(function () {
         Route::get('/reorders', [\App\Http\Controllers\Web\ReorderController::class, 'index'])->name('reorder.index');
         Route::get('/reorder', [\App\Http\Controllers\Web\ReorderController::class, 'index'])->name('reorder.show');
+    });
+    // Separation of Duties: Only Purchase Managers, Branch Managers, and Admins may approve/issue POs
+    Route::middleware('role:admin,super-admin,branch-manager,purchase-manager')->group(function () {
         Route::post('/reorders/approve', [\App\Http\Controllers\Web\ReorderController::class, 'approve'])->name('reorder.approve');
     });
 
