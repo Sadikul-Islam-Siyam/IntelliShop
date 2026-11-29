@@ -150,22 +150,6 @@
                 }
             }
         });
-
-        // Hover prefetch for fast module switching (drawer + topnav + subnav)
-        document.querySelectorAll('a.is-nav-link[href], a.is-topnav-link[href], a.is-subnav-link[href]').forEach((link) => {
-            const prefetch = () => {
-                const href = link.getAttribute('href');
-                if (!href || href.startsWith('#') || state.prefetchedUrls.has(href)) return;
-                if (href === window.location.pathname) return;
-                state.prefetchedUrls.add(href);
-                const hint = document.createElement('link');
-                hint.rel = 'prefetch';
-                hint.href = href;
-                document.head.appendChild(hint);
-            };
-            link.addEventListener('mouseenter', prefetch, { passive: true, once: true });
-            link.addEventListener('focus', prefetch, { passive: true, once: true });
-        });
     }
 
     function initUserMenu() {

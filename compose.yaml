@@ -22,6 +22,7 @@ services:
       DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-local_root_password}
       MYSQL_ATTR_SSL_CA: ""
       ANALYTICS_SERVICE_URL: http://analytics:8001
+      PHP_CLI_SERVER_WORKERS: "8"
     depends_on:
       mysql:
         condition: service_healthy
@@ -54,6 +55,7 @@ services:
         echo "  🗄️  phpMyAdmin running on:    http://localhost:8085"
         echo "=========================================================="
         echo ""
+        printf "opcache.enable_cli=1\nopcache.revalidate_freq=2\nopcache.memory_consumption=128\nopcache.max_accelerated_files=10000\n" > /usr/local/etc/php/conf.d/99-opcache-cli.ini 2>/dev/null || true
         php artisan serve --host=0.0.0.0 --port=8000 --no-reload
 
   analytics:

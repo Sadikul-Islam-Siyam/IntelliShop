@@ -1966,3 +1966,218 @@ html.is-sidebar-collapsed .is-page-body > .container {
         display: none;
     }
 }
+
+/* ==========================================================================
+   Reports & Charts Executive Upgrade (2x2 Grid, Presets, Tabs, Print)
+   ========================================================================== */
+.is-report-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+    margin-bottom: 1.35rem;
+}
+
+@media (max-width: 960px) {
+    .is-report-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.is-preset-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #f1f5f9;
+    padding: 3px;
+    border-radius: 8px;
+}
+
+.is-preset-btn {
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.is-preset-btn:hover {
+    color: var(--is-text);
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.is-preset-btn.is-active {
+    background: #ffffff;
+    color: var(--is-accent);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.is-tabs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0 1rem;
+    border-bottom: 1px solid var(--is-border);
+    background: #f8fafc;
+}
+
+.is-tabs-list {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.is-tab-btn {
+    border: none;
+    background: transparent;
+    padding: 11px 14px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: #64748b;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.is-tab-btn:hover {
+    color: var(--is-text);
+}
+
+.is-tab-btn.is-active {
+    color: var(--is-accent);
+    border-bottom-color: var(--is-accent);
+}
+
+.is-tab-count {
+    font-size: 0.7rem;
+    font-family: var(--is-mono);
+    background: #e2e8f0;
+    color: #334155;
+    padding: 1px 6px;
+    border-radius: 999px;
+}
+
+.is-tab-btn.is-active .is-tab-count {
+    background: var(--is-accent-soft);
+    color: var(--is-accent);
+}
+
+.is-tab-panel {
+    display: none;
+}
+
+.is-tab-panel.is-active {
+    display: block;
+}
+
+@media print {
+    .is-topbar,
+    .is-subbar,
+    .is-sidebar,
+    .is-sidebar-backdrop,
+    .is-no-print,
+    .dashboard-footer {
+        display: none !important;
+    }
+    body,
+    .is-shell,
+    .is-main-wrap {
+        background: #ffffff !important;
+    }
+    .is-chart-card,
+    .card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+    }
+    .is-tab-panel {
+        display: block !important;
+    }
+}
+
+/* ==========================================================================
+   Global Clean Pagination Bar (replaces unstyled Tailwind default SVGs)
+   ========================================================================== */
+nav[role="navigation"] svg {
+    width: 14px !important;
+    height: 14px !important;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.is-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--is-muted);
+}
+
+.is-pagination-info strong {
+    color: var(--is-text);
+    font-weight: 600;
+}
+
+.is-pagination-list {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.is-page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--is-border);
+    background: #ffffff;
+    color: var(--is-text-secondary) !important;
+    text-decoration: none !important;
+    font-size: 0.8rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+a.is-page-link:hover {
+    border-color: var(--is-accent);
+    background: var(--is-accent-soft);
+    color: var(--is-accent) !important;
+}
+
+.is-page-item.is-active .is-page-link {
+    background: var(--is-accent);
+    border-color: var(--is-accent);
+    color: #ffffff !important;
+    font-weight: 600;
+}
+
+.is-page-item.is-disabled .is-page-link {
+    opacity: 0.45;
+    cursor: default;
+    background: #f8fafc;
+}
+
+.is-page-link.is-dots {
+    border-color: transparent;
+    background: transparent;
+    min-width: 24px;
+    padding: 0 4px;
+}
