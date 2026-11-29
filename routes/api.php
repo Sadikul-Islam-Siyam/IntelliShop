@@ -78,6 +78,7 @@ Route::prefix('v1')->group(function () {
             Route::get('quick-search', [\App\Http\Controllers\Api\V1\ProductIntelligenceController::class, 'quickSearch'])->name('api.v1.quick-search');
         });
         Route::middleware('role:admin,super-admin,branch-manager,sales-employee,cashier')->group(function () {
+            Route::get('pos/products', [\App\Http\Controllers\Api\V1\PosSaleController::class, 'products'])->name('api.v1.pos.products');
             Route::get('customers', [CustomerController::class, 'index'])->name('api.v1.customers.index');
             Route::get('customers/{customer}/history', [\App\Http\Controllers\Api\V1\CustomerHistoryController::class, 'show'])->name('api.v1.customers.history');
             Route::get('customers/{customer}', [CustomerController::class, 'show'])->name('api.v1.customers.show');
@@ -176,6 +177,10 @@ Route::prefix('v1')->group(function () {
             Route::post('nlq/chat', [\App\Http\Controllers\Api\V1\NlqController::class, 'chat'])->name('api.v1.nlq.chat');
         });
     });
+
+    // POS Machine Sales Ingestion API (accepts authenticated cashier session OR X-POS-TOKEN header)
+    Route::post('pos/sales', [\App\Http\Controllers\Api\V1\PosSaleController::class, 'store'])
+        ->name('api.v1.pos.sales.store');
 
     // Analytics Data Extraction API
     Route::prefix('analytics/export')->middleware('analytics.token')->group(function () {

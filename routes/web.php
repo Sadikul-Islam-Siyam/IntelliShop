@@ -136,6 +136,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/recommendations/{id}/review', [\App\Http\Controllers\Web\RecommendationController::class, 'review'])->name('recommendations.review');
     });
 
+    // Virtual POS Terminal / Sales Ingestion Simulator
+    Route::middleware('role:admin,super-admin,branch-manager,sales-employee,cashier')->group(function () {
+        Route::get('/pos', [\App\Http\Controllers\Web\PosController::class, 'index'])->name('pos.index');
+    });
+
     // Phantom Inventory & Cycle Count Reconciliation (#71)
     Route::middleware('role:admin,super-admin,branch-manager,inventory-manager')->group(function () {
         Route::get('/cycle-counts', [\App\Http\Controllers\Web\CycleCountController::class, 'index'])->name('cycle-counts.index');

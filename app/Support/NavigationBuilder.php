@@ -50,6 +50,13 @@ class NavigationBuilder
                 'group' => 'Operations',
                 'items' => [
                     [
+                        'label' => 'POS Terminal',
+                        'href' => route('pos.index'),
+                        'icon' => 'shopping-bag',
+                        'match' => ['/pos'],
+                        'roles' => ['admin', 'super-admin', 'branch-manager', 'sales-employee', 'cashier'],
+                    ],
+                    [
                         'label' => 'Branches',
                         'href' => route('branches.index'),
                         'icon' => 'building',
