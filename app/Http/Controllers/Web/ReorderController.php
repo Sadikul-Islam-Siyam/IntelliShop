@@ -117,7 +117,7 @@ class ReorderController extends Controller
     /**
      * Approve a recommended replenishment order and draft a purchase order.
      */
-    public function approve(Request $request): RedirectResponse
+    public function approve(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $validated = $request->validate([
             'product_id' => 'required|integer|exists:products,id',
@@ -153,7 +153,16 @@ class ReorderController extends Controller
             'subtotal' => $subtotal,
         ]);
 
-        return redirect()->back()->with('success', "Purchase order #{$purchaseOrder->id} approved: {$qty} units of {$product->name} at ৳{$unitPrice}/unit.");
+        $message = "Purchase order #{$purchaseOrder->id} approved: {$qty} units of {$product->name} at ৳{$unitPrice}/unit.";
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => $message,
+                'purchase_order_id' => $purchaseOrder->id,
+            ]);
+        }
+
+        return redirect()->back()->with('success', $message);
     }
 }
 

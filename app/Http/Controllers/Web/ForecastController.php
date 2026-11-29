@@ -34,13 +34,23 @@ class ForecastController extends Controller
 
         $branchId = (int) ($branch?->id ?? 1);
         $horizonDays = (int) $this->settings->get('forecast_horizon_days', 14);
+        $search = trim((string) $request->query('search', ''));
 
         $productForecasts = $this->forecastService->ensureBranchForecasts($branchId, $horizonDays);
+
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $productForecasts = array_values(array_filter($productForecasts, static function (array $row) use ($needle): bool {
+                return str_contains(mb_strtolower((string) ($row['product_name'] ?? '')), $needle)
+                    || str_contains(mb_strtolower((string) ($row['sku'] ?? '')), $needle);
+            }));
+        }
 
         return view('forecasts.index', [
             'user' => $user,
             'branch' => $branch,
             'horizonDays' => $horizonDays,
+            'search' => $search,
             'productForecasts' => $productForecasts,
         ]);
     }

@@ -27,12 +27,9 @@
         <div class="page-header">
             <div>
                 <h1 class="page-title">
-                    Dynamic Replenishment &amp; Purchase Advice
+                    Replenishment &amp; Purchase Orders
                     <span class="sr-only">Safety Stock (SS), Reorder Point (ROP), Target Stock</span>
                 </h1>
-                <p class="page-subtitle">
-                    Automated replenishment quantities, verified supplier contract terms, and purchase order approval.
-                </p>
             </div>
         </div>
 
@@ -93,11 +90,11 @@
                         <thead>
                             <tr>
                                 <th>Product</th>
-                                <th>Available Supplier</th>
-                                <th>Current Stock</th>
+                                <th>Supplier</th>
+                                <th>On Hand</th>
                                 <th>Unit Price</th>
-                                <th>Replenishment Quantity</th>
-                                <th>Total Estimated Price</th>
+                                <th>Order Qty</th>
+                                <th>Est. Total</th>
                                 <th style="text-align: right;">Action</th>
                             </tr>
                         </thead>
@@ -115,8 +112,10 @@
                                 @endphp
                                 <tr class="{{ $isConflict ? 'row-conflict' : '' }}">
                                     <td>
-                                        <div class="product-name">{{ $prod['name'] }}</div>
-                                        <div class="sku-subtext">{{ $prod['sku'] }}</div>
+                                        <button type="button" class="is-product-link" data-product-drawer="{{ $prod['id'] }}" data-branch-id="{{ $selectedBranchId }}">
+                                            {{ $prod['name'] }}
+                                        </button>
+                                        <div class="sku-subtext" style="font-family:var(--is-mono);">{{ $prod['sku'] }}</div>
                                     </td>
                                     <td>
                                         @php
@@ -171,7 +170,7 @@
                                         @elseif($finalQty > 0)
                                             <span class="final-qty-badge final-qty-order" style="font-size: 0.95rem;">{{ number_format($finalQty) }} units</span>
                                         @else
-                                            <span class="final-qty-badge final-qty-zero">0 units (Stock Sufficient)</span>
+                                            <span class="final-qty-badge final-qty-zero">Optimal</span>
                                         @endif
                                     </td>
                                     <td>

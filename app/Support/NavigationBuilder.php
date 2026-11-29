@@ -203,6 +203,64 @@ class NavigationBuilder
     }
 
     /**
+     * Build InvenTree-style topbar domain tabs (each linking to its first authorized item)
+     * plus the active group's contextual sub-navigation items.
+     *
+     * @return array{tabs: array<int, array<string, mixed>>, subnav: array<int, array<string, mixed>>, activeGroup: ?string}
+     */
+    public static function topNavigation(?User $user): array
+    {
+        $groups = self::sidebarGroups($user);
+        $shortLabels = [
+            'Overview' => 'Dashboard',
+            'Operations' => 'Operations',
+            'Inventory & Planning' => 'Inventory',
+            'Analytics & AI' => 'AI & Analytics',
+            'Administration' => 'Admin',
+        ];
+
+        $tabs = [];
+        $activeSubnav = [];
+        $activeGroup = null;
+
+        foreach ($groups as $group) {
+            if (empty($group['items'])) {
+                continue;
+            }
+
+            $isGroupActive = false;
+            foreach ($group['items'] as $item) {
+                if (!empty($item['active'])) {
+                    $isGroupActive = true;
+                    break;
+                }
+            }
+
+            $firstItem = $group['items'][0];
+            $label = $shortLabels[$group['group']] ?? $group['group'];
+
+            $tabs[] = [
+                'label' => $label,
+                'group' => $group['group'],
+                'href' => $firstItem['href'],
+                'active' => $isGroupActive,
+                'count' => count($group['items']),
+            ];
+
+            if ($isGroupActive && count($group['items']) > 1) {
+                $activeSubnav = $group['items'];
+                $activeGroup = $label;
+            }
+        }
+
+        return [
+            'tabs' => $tabs,
+            'subnav' => $activeSubnav,
+            'activeGroup' => $activeGroup,
+        ];
+    }
+
+    /**
      * Build breadcrumbs for the current route.
      *
      * @return array<int, array{label: string, href: ?string}>
