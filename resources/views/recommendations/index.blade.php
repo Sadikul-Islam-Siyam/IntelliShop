@@ -19,13 +19,7 @@
         <div class="card" style="margin-bottom: 1.5rem;">
             <div class="workspace-header">
                 <div>
-                    <h2>Explainable Recommendation Engine &amp; Priority Queue</h2>
-                    <p class="welcome-subtitle">
-                        Forward-chaining IF-THEN rules ordered by weighted priority score
-                        (Risk: {{ number_format(($weights['risk'] ?? 0.45) * 100, 0) }}%,
-                        Value at Stake: {{ number_format(($weights['value'] ?? 0.25) * 100, 0) }}%,
-                        Urgency: {{ number_format(($weights['urgency'] ?? 0.30) * 100, 0) }}%).
-                    </p>
+                    <h2>Recommendations</h2>
                 </div>
                 <form method="POST" action="{{ route('recommendations.run') }}" data-async-action data-refresh-target="#recommendations-results" data-success-message="Recommendation engine executed.">
                     @csrf

@@ -183,6 +183,6 @@ class PosSaleIngestionTest extends TestCase
         $this->actingAs($cashier)
             ->get('/pos')
             ->assertOk()
-            ->assertSee('Virtual POS Terminal');
+            ->assertSee('POS Terminal');
     }
 }

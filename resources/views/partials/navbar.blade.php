@@ -156,7 +156,9 @@
                             <div class="is-user-menu-role">{{ $navUser->role->name ?? 'User' }}</div>
                         </div>
                         <a href="{{ $dashboardHref }}" class="is-user-menu-item" role="menuitem">Dashboard</a>
+                        <a href="{{ route('profile.show') }}" class="is-user-menu-item" role="menuitem">My Profile</a>
                         @if($navUser && $navUser->hasRole(['admin', 'super-admin']))
+                            <a href="{{ route('users.index') }}" class="is-user-menu-item" role="menuitem">User Management</a>
                             <a href="{{ route('settings.index') }}" class="is-user-menu-item" role="menuitem">System Settings</a>
                         @endif
                         <form action="{{ route('logout') }}" method="POST" style="margin: 0;">

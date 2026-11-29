@@ -164,7 +164,7 @@ class ProductIntelligenceAndSearchTest extends TestCase
         ]);
         $supplier = Supplier::create(['name' => 'Dhaka Snacks Ltd', 'status' => 'active']);
 
-        $manager = $this->createUserWithRole('inventory-manager', $branch->id);
+        $manager = $this->createUserWithRole('purchase-manager', $branch->id);
 
         $response = $this->actingAs($manager)->postJson(route('reorder.approve'), [
             'product_id' => $product->id,

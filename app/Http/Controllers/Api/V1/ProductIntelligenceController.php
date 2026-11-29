@@ -184,7 +184,7 @@ class ProductIntelligenceController extends Controller
                     'open_anomalies' => $openAnomalies,
                     'open_cycle_counts' => $openCycleCounts,
                 ],
-                'can_approve_po' => $user ? $user->hasRole(['admin', 'super-admin', 'branch-manager', 'inventory-manager', 'purchase-manager', 'system-analyst']) : false,
+                'can_approve_po' => $user ? $user->hasRole(['admin', 'super-admin', 'branch-manager', 'purchase-manager']) : false,
             ],
         ]);
     }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Virtual POS Terminal — IntelliShop</title>
+    <title>POS Terminal — IntelliShop</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
     <style>
@@ -187,10 +187,7 @@
     <main class="main-content" style="padding: 1.25rem 1.5rem 2.5rem;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
             <div>
-                <h1 style="margin:0;">Virtual POS Terminal</h1>
-                <div style="font-size:0.8rem;color:#64748b;margin-top:2px;">
-                    Simulates a physical POS machine posting live walk-in sales to <code>POST /api/v1/pos/sales</code> &amp; auto-deducting branch stock.
-                </div>
+                <h1 style="margin:0;">POS Terminal</h1>
             </div>
             <div style="display:flex;align-items:center;gap:8px;">
                 <label for="pos-branch" style="font-size:0.78rem;font-weight:600;color:#475569;">Branch:</label>
@@ -260,17 +257,15 @@
                 </div>
 
                 <button type="button" id="pos-checkout-btn" class="is-btn is-btn-primary" style="width:100%;justify-content:center;padding:10px;font-size:0.9rem;" disabled>
-                    Complete Sale &amp; Deduct Stock
+                    Complete Sale
                 </button>
 
-                {{-- Live DB Confirmation & Raw POS API Inspector --}}
+                {{-- Sale Receipt Confirmation --}}
                 <div id="pos-receipt-box" class="pos-receipt-box">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                    <div style="margin-bottom:6px;">
                         <strong style="color:#065f46;" id="pos-receipt-title">Sale Recorded</strong>
-                        <button type="button" id="pos-toggle-json" class="is-btn" style="padding:2px 8px;font-size:0.72rem;">View API JSON</button>
                     </div>
                     <div id="pos-receipt-details" style="color:#047857;"></div>
-                    <pre id="pos-json-pre" class="pos-json-pre"></pre>
                 </div>
             </div>
         </div>
@@ -331,8 +326,6 @@
             const receiptBox = document.getElementById('pos-receipt-box');
             const receiptTitle = document.getElementById('pos-receipt-title');
             const receiptDetails = document.getElementById('pos-receipt-details');
-            const toggleJsonBtn = document.getElementById('pos-toggle-json');
-            const jsonPre = document.getElementById('pos-json-pre');
             const recentTbody = document.getElementById('pos-recent-tbody');
 
             let products = @json($initialProducts);
@@ -511,10 +504,6 @@
                 window.IntelliShopUX?.toast(`Scanned ${picked.name} (${picked.barcode || picked.sku})`, 'success', 2000);
             });
 
-            toggleJsonBtn.addEventListener('click', () => {
-                jsonPre.classList.toggle('is-show');
-            });
-
             checkoutBtn.addEventListener('click', async () => {
                 if (cart.size === 0) return;
 
@@ -564,12 +553,11 @@
                     });
                     renderGrid();
 
-                    // Show receipt + exact stock deduction confirmation
+                    // Show receipt confirmation
                     receiptTitle.textContent = `✓ ${sale.invoice_no} — ${fmt(sale.total_amount)}`;
                     receiptDetails.innerHTML = (data.items || []).map((it) =>
-                        `<div>${esc(it.name)} &times; ${it.quantity}: Stock <strong>${it.stock_before} &rarr; ${it.stock_after}</strong></div>`
+                        `<div>${esc(it.name)} &times; ${it.quantity} &bull; Stock: <strong>${it.stock_before} &rarr; ${it.stock_after}</strong></div>`
                     ).join('');
-                    jsonPre.textContent = JSON.stringify({ request: payload, response: data }, null, 2);
                     receiptBox.classList.add('is-show');
 
                     // Prepend to Recent Sales table live
