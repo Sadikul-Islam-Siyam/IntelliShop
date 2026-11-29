@@ -9,6 +9,7 @@ use App\Observers\SaleObserver;
 use App\Services\Analytics\HttpAnalyticsClient;
 use App\Services\DatabaseSettingsService;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -29,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Paginator::defaultView('vendor.pagination.intellishop');
+        Paginator::defaultSimpleView('vendor.pagination.intellishop');
         Sale::observe(SaleObserver::class);
 
         Event::listen(CommandStarting::class, function (CommandStarting $event) {

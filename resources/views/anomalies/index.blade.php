@@ -121,6 +121,11 @@
                     </tbody>
                 </table>
             </div>
+            @if(method_exists($anomalies, 'hasPages') && $anomalies->hasPages())
+                <div style="padding: 0.85rem 1.25rem; border-top: 1px solid #e2e8f0;">
+                    {{ $anomalies->links() }}
+                </div>
+            @endif
         </div>
     </main>
     @include('partials.footer')

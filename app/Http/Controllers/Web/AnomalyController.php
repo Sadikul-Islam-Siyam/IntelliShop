@@ -30,7 +30,8 @@ class AnomalyController extends Controller
             ->when($selectedStatus !== '', fn ($q) => $q->where('status', $selectedStatus))
             ->latest('detected_date');
 
-        $anomalies = $query->get()->map(function (SalesAnomaly $anomaly) {
+        $anomalies = $query->paginate(25)->withQueryString();
+        $anomalies->getCollection()->transform(function (SalesAnomaly $anomaly) {
             $anomaly->setAttribute('context', $this->anomalyService->buildContextForAnomaly($anomaly));
             return $anomaly;
         });

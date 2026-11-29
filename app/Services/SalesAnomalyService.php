@@ -139,18 +139,21 @@ class SalesAnomalyService
             ->where('branch_id', $anomaly->branch_id)
             ->first();
 
-        $stockOutTxCount = \App\Models\InventoryTransaction::query()
-            ->where('product_id', $anomaly->product_id)
-            ->where('branch_id', $anomaly->branch_id)
-            ->whereDate('created_at', '>=', $date->copy()->subDays(2)->toDateString())
-            ->whereDate('created_at', '<=', $date->copy()->addDay()->toDateString())
-            ->where(function ($q) {
-                $q->where('quantity_after', '<=', 0)
-                    ->orWhere('transaction_type', 'stock_out');
-            })
-            ->count();
-
-        $hadStockOut = ($inventory && (int) $inventory->quantity_available <= 0) || $stockOutTxCount > 0;
+        $hadStockOut = $inventory && (int) $inventory->quantity_available <= 0;
+        if (!$hadStockOut) {
+            $hadStockOut = \App\Models\InventoryTransaction::query()
+                ->where('product_id', $anomaly->product_id)
+                ->where('branch_id', $anomaly->branch_id)
+                ->whereBetween('created_at', [
+                    $date->copy()->subDays(2)->startOfDay()->toDateTimeString(),
+                    $date->copy()->addDay()->endOfDay()->toDateTimeString(),
+                ])
+                ->where(function ($q) {
+                    $q->where('quantity_after', '<=', 0)
+                        ->orWhere('transaction_type', 'stock_out');
+                })
+                ->exists();
+        }
 
         // 2. Active discounts on detected_date
         $discounts = \App\Models\Discount::query()

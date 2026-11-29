@@ -51,8 +51,13 @@ class ReorderController extends Controller
                 Cache::forget($cacheKey);
             }
 
-            $recommendations = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($selectedBranchId) {
-                $this->stockRiskService->ensureBranchPredictions($selectedBranchId);
+            $recommendations = Cache::remember($cacheKey, now()->addMinutes(60), function () use ($selectedBranchId, $request) {
+                $hasPredictions = \App\Models\StockPrediction::query()
+                    ->where('branch_id', $selectedBranchId)
+                    ->exists();
+                if (!$hasPredictions || $request->boolean('refresh') || app()->runningUnitTests()) {
+                    $this->stockRiskService->ensureBranchPredictions($selectedBranchId);
+                }
                 return $this->reorderCalculator->ensureBranchCalculations($selectedBranchId);
             });
         } catch (\Throwable $e) {

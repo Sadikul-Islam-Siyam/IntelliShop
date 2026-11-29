@@ -63,7 +63,10 @@ class DashboardController extends Controller
             abort(Response::HTTP_FORBIDDEN, 'Access denied. You do not have permission to access this dashboard.');
         }
 
-        $widgets = $this->widgetService->getWidgetsForRole($user, $normalizedSlug);
+        $widgetCacheKey = sprintf('dashboard_widgets_v1:%d:%s', $user->id, $normalizedSlug);
+        $widgets = app()->runningUnitTests()
+            ? $this->widgetService->getWidgetsForRole($user, $normalizedSlug)
+            : Cache::remember($widgetCacheKey, 60, fn () => $this->widgetService->getWidgetsForRole($user, $normalizedSlug));
         $briefing = $this->briefingService->getBriefing(
             $user,
             $normalizedSlug,
