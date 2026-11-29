@@ -139,7 +139,7 @@ class OverstockAlertTest extends TestCase
             ->get('/overstock?branch_id=' . $branch->id);
 
         $webResponse->assertOk()
-            ->assertSee('Slow-Moving & Overstock Detection')
+            ->assertSee('Overstock & Slow-Moving')
             ->assertSee($product->name)
             ->assertDontSee('<style', false);
 
