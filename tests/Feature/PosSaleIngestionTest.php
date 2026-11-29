@@ -121,7 +121,9 @@ class PosSaleIngestionTest extends TestCase
             'quantity_reserved' => 0,
         ]);
 
-        $token = (string) env('POS_API_TOKEN', env('ANALYTICS_SERVICE_TOKEN', 'intellishop-pos-dev-token'));
+        $token = trim((string) env('POS_API_TOKEN', ''))
+            ?: trim((string) env('ANALYTICS_SERVICE_TOKEN', ''))
+            ?: 'intellishop-pos-dev-token';
 
         $response = $this->withHeaders(['X-POS-TOKEN' => $token])
             ->postJson('/api/v1/pos/sales', [

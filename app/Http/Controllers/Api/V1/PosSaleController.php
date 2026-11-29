@@ -70,8 +70,10 @@ class PosSaleController extends Controller
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
-        $posToken = (string) $request->header('X-POS-TOKEN', '');
-        $configuredToken = (string) env('POS_API_TOKEN', env('ANALYTICS_SERVICE_TOKEN', 'intellishop-pos-dev-token'));
+        $posToken = trim((string) $request->header('X-POS-TOKEN', ''));
+        $configuredToken = trim((string) env('POS_API_TOKEN', ''))
+            ?: trim((string) env('ANALYTICS_SERVICE_TOKEN', ''))
+            ?: 'intellishop-pos-dev-token';
 
         $isTokenAuthed = $posToken !== '' && $configuredToken !== '' && hash_equals($configuredToken, $posToken);
 
