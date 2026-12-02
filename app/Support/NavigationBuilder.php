@@ -125,6 +125,13 @@ class NavigationBuilder
                         'match' => ['/overstock', '/slow-moving'],
                         'roles' => ['admin', 'super-admin', 'system-analyst', 'branch-manager', 'inventory-manager', 'purchase-manager'],
                     ],
+                    [
+                        'label' => 'Cycle Counts',
+                        'href' => route('cycle-counts.index'),
+                        'icon' => 'clipboard-check',
+                        'match' => ['/cycle-counts'],
+                        'roles' => ['admin', 'super-admin', 'branch-manager', 'inventory-manager'],
+                    ],
                 ],
             ],
             [
