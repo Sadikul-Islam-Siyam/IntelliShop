@@ -129,6 +129,9 @@ Route::prefix('v1')->group(function () {
             Route::patch('purchase-orders/{purchaseOrder}/items/{item}', [\App\Http\Controllers\Api\V1\PurchaseOrderItemController::class, 'update']);
             Route::delete('purchase-orders/{purchaseOrder}/items/{item}', [\App\Http\Controllers\Api\V1\PurchaseOrderItemController::class, 'destroy'])->name('api.v1.purchase-orders.items.destroy');
         });
+        Route::middleware('role:admin,super-admin,inventory-manager,branch-manager')->group(function () {
+            Route::post('purchase-orders/{purchaseOrder}/receive', [\App\Http\Controllers\Api\V1\ReceivingController::class, 'store'])->name('api.v1.purchase-orders.receive');
+        });
         Route::middleware('role:admin')->group(function () {
             Route::get('settings', [SettingsController::class, 'index'])->name('api.v1.settings.index');
             Route::put('settings', [SettingsController::class, 'update'])->name('api.v1.settings.update');
