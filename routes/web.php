@@ -70,11 +70,14 @@ Route::middleware('auth')->group(function () {
         Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
     });
 
-    // Purchase Orders (#24)
+    // Purchase Orders (#24, #25)
     Route::middleware('role:admin,super-admin,purchase-manager')->group(function () {
         Route::get('/purchase-orders/create', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'create'])->name('purchase-orders.create');
         Route::post('/purchase-orders', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'store'])->name('purchase-orders.store');
         Route::post('/purchase-orders/{purchaseOrder}/status', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'updateStatus'])->name('purchase-orders.status');
+        Route::post('/purchase-orders/{purchaseOrder}/items', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'storeItem'])->name('purchase-orders.items.store');
+        Route::put('/purchase-orders/{purchaseOrder}/items/{item}', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'updateItem'])->name('purchase-orders.items.update');
+        Route::delete('/purchase-orders/{purchaseOrder}/items/{item}', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'destroyItem'])->name('purchase-orders.items.destroy');
     });
     Route::middleware('role:admin,super-admin,branch-manager,inventory-manager,purchase-manager,system-analyst')->group(function () {
         Route::get('/purchase-orders', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'index'])->name('purchase-orders.index');

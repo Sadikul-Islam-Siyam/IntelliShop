@@ -124,6 +124,10 @@ Route::prefix('v1')->group(function () {
             Route::post('purchase-orders', [\App\Http\Controllers\Api\V1\PurchaseOrderController::class, 'store'])->name('api.v1.purchase-orders.store');
             Route::put('purchase-orders/{purchaseOrder}', [\App\Http\Controllers\Api\V1\PurchaseOrderController::class, 'update'])->name('api.v1.purchase-orders.update');
             Route::patch('purchase-orders/{purchaseOrder}', [\App\Http\Controllers\Api\V1\PurchaseOrderController::class, 'update']);
+            Route::post('purchase-orders/{purchaseOrder}/items', [\App\Http\Controllers\Api\V1\PurchaseOrderItemController::class, 'store'])->name('api.v1.purchase-orders.items.store');
+            Route::put('purchase-orders/{purchaseOrder}/items/{item}', [\App\Http\Controllers\Api\V1\PurchaseOrderItemController::class, 'update'])->name('api.v1.purchase-orders.items.update');
+            Route::patch('purchase-orders/{purchaseOrder}/items/{item}', [\App\Http\Controllers\Api\V1\PurchaseOrderItemController::class, 'update']);
+            Route::delete('purchase-orders/{purchaseOrder}/items/{item}', [\App\Http\Controllers\Api\V1\PurchaseOrderItemController::class, 'destroy'])->name('api.v1.purchase-orders.items.destroy');
         });
         Route::middleware('role:admin')->group(function () {
             Route::get('settings', [SettingsController::class, 'index'])->name('api.v1.settings.index');
