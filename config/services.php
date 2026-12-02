@@ -40,7 +40,7 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),
         'fallback_model' => env('GEMINI_FALLBACK_MODEL', 'gemini-3.5-flash-lite'),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1'),
-        'timeout' => (int) env('GEMINI_TIMEOUT', 10),
+        'timeout' => (int) env('GEMINI_TIMEOUT', 25),
         'nlq_provider' => env('NLQ_PROVIDER', 'hybrid'),
         'narrative_enabled' => (bool) env('GEMINI_NARRATIVE_ENABLED', true),
     ],

@@ -29,34 +29,6 @@
             </div>
         </div>
 
-        @if(!empty($briefing))
-            <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid #2563eb !important;">
-                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
-                    <div>
-                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
-                            <strong style="font-size: 0.95rem; color: #0f172a;">Today's Action Plan</strong>
-                            <span class="is-badge {{ ($briefing['engine'] ?? '') === 'gemini' ? 'is-badge-success' : 'is-badge-info' }}">
-                                {{ ($briefing['engine'] ?? '') === 'gemini' ? 'Gemini AI Briefing' : 'Smart Briefing' }}
-                            </span>
-                        </div>
-                        <p style="margin: 0; font-size: 0.9rem; color: #334155;">{{ $briefing['headline'] }}</p>
-                    </div>
-                    <a href="{{ request()->fullUrlWithQuery(['refresh_briefing' => 1]) }}" class="is-btn is-btn-sm is-btn-secondary">Refresh Briefing</a>
-                </div>
-                <ul style="margin: 0; padding-left: 1.25rem; color: #475569; font-size: 0.875rem; display: flex; flex-direction: column; gap: 0.35rem;">
-                    @foreach($briefing['bullets'] ?? [] as $bullet)
-                        <li>{{ $bullet }}</li>
-                    @endforeach
-                </ul>
-                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:0.9rem;padding-top:0.75rem;border-top:1px solid #f1f5f9;">
-                    <button type="button" class="is-btn is-btn-sm is-btn-primary" onclick="window.IntelliShopUX && window.IntelliShopUX.openSpotlight()">Quick Product Search (Ctrl+K)</button>
-                    <a href="{{ route('stock-risk.index') }}" class="is-btn is-btn-sm">Review Stock Risk &rarr;</a>
-                    <a href="{{ route('reorder.index') }}" class="is-btn is-btn-sm">Open Replenishment &rarr;</a>
-                    <a href="{{ route('nlq.index') }}" class="is-btn is-btn-sm">Ask AI Copilot &rarr;</a>
-                </div>
-            </div>
-        @endif
-
         @if(!empty($widgets))
             @php $tones = ['blue', 'emerald', 'indigo', 'amber']; @endphp
             <div class="is-kpi-grid">
@@ -76,7 +48,7 @@
         @endif
 
         @if(!empty($dashboardCharts))
-            <div class="is-charts-grid">
+            <div class="is-charts-grid" style="grid-template-columns: 1fr;">
                 <div class="is-chart-card">
                     <div class="is-chart-head">
                         <div>
@@ -87,19 +59,6 @@
                     </div>
                     <div class="is-chart-canvas-wrap">
                         <canvas id="is-dash-sales-chart"></canvas>
-                    </div>
-                </div>
-
-                <div class="is-chart-card">
-                    <div class="is-chart-head">
-                        <div>
-                            <div class="is-chart-title">Stock-Out Risk Distribution</div>
-                            <div class="is-chart-sub">Live SKU risk classification across branch inventory</div>
-                        </div>
-                        <a href="{{ route('stock-risk.index') }}" class="is-btn" style="padding:4px 10px;font-size:12px;">Inspect &rarr;</a>
-                    </div>
-                    <div class="is-chart-canvas-wrap">
-                        <canvas id="is-dash-risk-chart"></canvas>
                     </div>
                 </div>
             </div>
@@ -189,31 +148,6 @@
                 });
             }
 
-            const riskCanvas = document.getElementById('is-dash-risk-chart');
-            if (riskCanvas && charts.stock_risk) {
-                const sr = charts.stock_risk;
-                const ds0 = (sr.datasets && sr.datasets[0]) ? sr.datasets[0] : { data: [0, 0, 0] };
-                new Chart(riskCanvas.getContext('2d'), {
-                    type: 'doughnut',
-                    data: {
-                        labels: sr.labels || ['HIGH', 'MEDIUM', 'LOW'],
-                        datasets: [{
-                            data: ds0.data || [0, 0, 0],
-                            backgroundColor: ['#ef4444', '#f59e0b', '#10b981'],
-                            borderWidth: 2,
-                            borderColor: '#ffffff',
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '64%',
-                        plugins: {
-                            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { size: 12 } } }
-                        }
-                    }
-                });
-            }
         })();
     </script>
     @endif

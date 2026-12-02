@@ -369,10 +369,15 @@
     @include('partials.navbar')
 
     <div class="ai-workspace" id="nlq-results" data-async-target>
+        @php $geminiConfigured = app(\App\Services\Ai\GeminiClient::class)->isConfigured(); @endphp
         <div class="ai-top-bar">
             <div class="ai-top-title">
                 <h1>IntelliShop AI Assistant</h1>
-                <span class="is-badge is-badge-success">Gemini AI</span>
+                @if($geminiConfigured)
+                    <span class="is-badge is-badge-success">Gemini AI</span>
+                @else
+                    <span class="is-badge is-badge-warning" title="Set GEMINI_API_KEY in .env to enable full Gemini AI for all questions">Offline Mode (Add GEMINI_API_KEY)</span>
+                @endif
             </div>
             <button type="button" id="btn-new-chat" class="is-btn is-btn-sm is-btn-secondary">New Chat</button>
         </div>
@@ -381,8 +386,8 @@
             <div class="ai-welcome-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             </div>
-            <h2>Ask anything about your store</h2>
-            <p>Get instant summaries, specific lookups, or follow-up insights directly from your live IntelliShop database in BDT (৳).</p>
+            <h2>Ask anything — general AI or live store data</h2>
+            <p>Ask any general question, get retail advice, or query your live IntelliShop database in BDT (৳) with multi-turn follow-ups.</p>
 
             <div class="ai-starter-grid">
                 <button type="button" class="ai-starter-card" data-prompt="Give me a concise executive summary of our store's total sales, active products, customers, and open purchase orders.">
@@ -468,7 +473,7 @@
                     name="message"
                     value="{{ request('q', '') }}"
                     autocomplete="off"
-                    placeholder="Ask anything about sales, stock, suppliers, customers, or forecasts..."
+                    placeholder="Ask any question — general knowledge, advice, or live store sales, stock & forecasts..."
                 >
                 <button type="submit" id="chat-send-btn" class="ai-send-btn" aria-label="Send message">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
@@ -524,9 +529,13 @@
                         closeLists();
                         continue;
                     }
+                    const hMatch = trimmed.match(/^#{1,3}\s+(.*)$/);
                     const ulMatch = trimmed.match(/^[-*•]\s+(.*)$/);
                     const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
-                    if (ulMatch) {
+                    if (hMatch) {
+                        closeLists();
+                        html += `<p><strong>${inline(hMatch[1])}</strong></p>`;
+                    } else if (ulMatch) {
                         if (inOl) { html += '</ol>'; inOl = false; }
                         if (!inUl) { html += '<ul>'; inUl = true; }
                         html += `<li>${inline(ulMatch[1])}</li>`;

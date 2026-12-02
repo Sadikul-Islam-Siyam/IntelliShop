@@ -329,4 +329,47 @@ class GeminiAiCopilotTest extends TestCase
         $res->assertJsonPath('mode', 'blocked');
         $res->assertJsonPath('metadata.engine', 'security_guard');
     }
+
+    public function test_chatbot_answers_general_purpose_questions_via_gemini_direct_chat(): void
+    {
+        config(['services.gemini.api_key' => 'test-gemini-key']);
+
+        Http::fake([
+            'https://generativelanguage.googleapis.com/v1/interactions' => Http::sequence()
+                ->push([
+                    'id' => 'chat_plan_general',
+                    'status' => 'completed',
+                    'steps' => [[
+                        'type' => 'model_output',
+                        'content' => [[
+                            'type' => 'text',
+                            'text' => json_encode([
+                                'mode' => 'direct_chat',
+                            ]),
+                        ]],
+                    ]],
+                ], 200)
+                ->push([
+                    'id' => 'chat_ans_general',
+                    'status' => 'completed',
+                    'steps' => [[
+                        'type' => 'model_output',
+                        'content' => [[
+                            'type' => 'text',
+                            'text' => 'Safety stock is extra inventory kept on hand to protect against demand spikes and supplier delays.',
+                        ]],
+                    ]],
+                ], 200),
+        ]);
+
+        $res = $this->actingAs($this->admin)->postJson('/api/v1/nlq/chat', [
+            'message' => 'What is safety stock and why does it matter in retail?',
+        ]);
+
+        $res->assertOk();
+        $res->assertJsonPath('mode', 'direct_chat');
+        $res->assertJsonPath('metadata.engine', 'gemini');
+        $res->assertJsonPath('sql', null);
+        $res->assertJsonPath('reply', 'Safety stock is extra inventory kept on hand to protect against demand spikes and supplier delays.');
+    }
 }
