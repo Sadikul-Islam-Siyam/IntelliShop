@@ -92,6 +92,13 @@ class NavigationBuilder
                         'match' => ['/suppliers/evaluate', '/suppliers/ranking'],
                         'roles' => ['admin', 'super-admin', 'branch-manager', 'inventory-manager', 'purchase-manager', 'system-analyst'],
                     ],
+                    [
+                        'label' => 'Purchase Orders',
+                        'href' => route('purchase-orders.index'),
+                        'icon' => 'file-text',
+                        'match' => ['/purchase-orders', '/receiving'],
+                        'roles' => ['admin', 'super-admin', 'branch-manager', 'inventory-manager', 'purchase-manager', 'system-analyst'],
+                    ],
                 ],
             ],
             [

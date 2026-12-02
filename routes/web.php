@@ -69,6 +69,17 @@ Route::middleware('auth')->group(function () {
         Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
         Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
     });
+
+    // Purchase Orders (#24)
+    Route::middleware('role:admin,super-admin,purchase-manager')->group(function () {
+        Route::get('/purchase-orders/create', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'create'])->name('purchase-orders.create');
+        Route::post('/purchase-orders', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'store'])->name('purchase-orders.store');
+        Route::post('/purchase-orders/{purchaseOrder}/status', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'updateStatus'])->name('purchase-orders.status');
+    });
+    Route::middleware('role:admin,super-admin,branch-manager,inventory-manager,purchase-manager,system-analyst')->group(function () {
+        Route::get('/purchase-orders', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'index'])->name('purchase-orders.index');
+        Route::get('/purchase-orders/{purchaseOrder}', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'show'])->name('purchase-orders.show');
+    });
     Route::middleware('role:admin,super-admin')->group(function () {
         Route::get('/users', [\App\Http\Controllers\Web\UserController::class, 'index'])->name('users.index');
         Route::post('/users', [\App\Http\Controllers\Web\UserController::class, 'store'])->name('users.store');
