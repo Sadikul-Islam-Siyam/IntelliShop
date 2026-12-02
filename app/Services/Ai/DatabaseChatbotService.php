@@ -67,18 +67,45 @@ class DatabaseChatbotService
         $dateContext = $this->buildDateContext();
         $historyText = $this->formatHistory($history);
 
-        // Step 1: Ask Gemini to plan either a direct conversational reply OR a read-only SQL query
+        // Step 1: Ask Gemini to decide between a general-purpose reply OR a read-only SQL query
         $plan = $this->planQueryWithGemini($cleaned, $branchContext, $dateContext, $historyText);
 
         if ($plan === null) {
-            return $this->fallbackToWhitelistedNlq($cleaned, $user, $start);
+            $fallback = $this->fallbackToWhitelistedNlq($cleaned, $user, $start);
+            if (($fallback['mode'] ?? '') !== 'fallback') {
+                return $fallback;
+            }
+
+            $generalReply = $this->answerGeneralWithGemini($cleaned, $historyText);
+            if ($generalReply !== null) {
+                return [
+                    'reply' => $generalReply,
+                    'mode' => 'direct_chat',
+                    'sql' => null,
+                    'tables_used' => [],
+                    'table' => ['columns' => [], 'rows' => [], 'count' => 0],
+                    'metadata' => [
+                        'engine' => 'gemini',
+                        'execution_time_ms' => round((microtime(true) - $start) * 1000, 2),
+                        'branch_scoped' => !$this->hasGlobalScope($user),
+                    ],
+                ];
+            }
+
+            return $fallback;
         }
 
         $mode = (string) ($plan['mode'] ?? 'direct_chat');
 
         if ($mode === 'direct_chat' || empty($plan['sql'])) {
+            $directReply = trim((string) ($plan['direct_reply'] ?? ''));
+            if ($directReply === '') {
+                $directReply = $this->answerGeneralWithGemini($cleaned, $historyText)
+                    ?? 'How can I help you today? You can ask me general questions or anything about your IntelliShop store data.';
+            }
+
             return [
-                'reply' => trim((string) ($plan['direct_reply'] ?? 'How can I help you explore IntelliShop\'s sales, inventory, suppliers, or analytics data today?')),
+                'reply' => $directReply,
                 'mode' => 'direct_chat',
                 'sql' => null,
                 'tables_used' => [],
@@ -187,11 +214,12 @@ class DatabaseChatbotService
         ];
 
         $systemInstruction = implode("\n", [
-            'You are IntelliShop\'s AI Database Copilot for a supermarket management system (currency: BDT ৳).',
-            'You can answer ANY question about the business database by generating ONE read-only MySQL SELECT query.',
+            'You are IntelliShop\'s AI Assistant powered by Gemini — a full general-purpose AI assistant that ALSO has live read-only access to the IntelliShop supermarket database (currency: BDT ৳).',
+            'Your job in this step is to decide whether the user\'s message needs live IntelliShop database records OR should be answered directly as a general-purpose AI question.',
             'Rules:',
-            '- Output mode="sql_query" with a valid MySQL SELECT (or WITH ... SELECT) query whenever the user asks for data, numbers, lists, lookups, comparisons, or summaries from the database.',
-            '- Output mode="direct_chat" with direct_reply ONLY for greetings, small talk, or general explanations that do not require database data, OR if the user asks for passwords/credentials/private auth data (politely refuse).',
+            '- Output mode="sql_query" with ONE valid read-only MySQL SELECT (or WITH ... SELECT) query whenever the user asks about IntelliShop\'s own store data (sales, revenue, products, stock, inventory, customers, suppliers, purchase orders, forecasts, anomalies, promotions, branches, etc.).',
+            '- Output mode="direct_chat" for ANY other question: general knowledge, science, history, math, programming, writing, translation, retail/business strategy, brainstorming, greetings, or explanations that do not require querying the IntelliShop database.',
+            '- When outputting mode="direct_chat", leave direct_reply empty (unless refusing a request for passwords/credentials/private auth data, in which case provide a brief polite refusal in direct_reply) so the full conversational responder can write a complete answer.',
             '- NEVER use INSERT, UPDATE, DELETE, DROP, ALTER, comments (-- or /*), or semicolons.',
             '- ONLY use tables and columns from the schema below. Always include LIMIT <= 50 (or <= 100 max).',
             '- For completed sales revenue, filter sales.status = \'completed\'.',
@@ -213,6 +241,34 @@ class DatabaseChatbotService
             temperature: 0.0,
             maxOutputTokens: 512
         );
+    }
+
+    /**
+     * Answer any general-purpose (non-database) question naturally using Gemini.
+     */
+    protected function answerGeneralWithGemini(string $message, string $historyText): ?string
+    {
+        $systemInstruction = implode("\n", [
+            'You are IntelliShop AI Assistant, powered by Google Gemini.',
+            'You are a helpful, knowledgeable, general-purpose AI assistant capable of answering any kind of question — including general knowledge, explanations, math, coding, writing, translation, brainstorming, and retail/business advice.',
+            '- Give clear, accurate, well-structured answers using clean Markdown (short paragraphs, bold highlights, bullet/numbered lists where helpful).',
+            '- When discussing Bangladesh or IntelliShop monetary examples, use Bangladeshi Taka (৳) unless the user specifies another currency.',
+            '- If the user asks for private credentials, passwords, or destructive database operations, politely refuse.',
+            '- Do not pretend to have queried live store numbers when you did not run a database query; if they need exact live store figures, let them know they can ask specifically for their store data.',
+        ]);
+
+        $input = $historyText !== ''
+            ? "Recent conversation:\n{$historyText}\n\nUser: {$message}"
+            : $message;
+
+        $text = $this->gemini->generateText(
+            systemInstruction: $systemInstruction,
+            input: $input,
+            temperature: 0.6,
+            maxOutputTokens: 1536
+        );
+
+        return $text !== null && trim($text) !== '' ? trim($text) : null;
     }
 
     protected function repairSqlWithGemini(string $question, string $failedSql, string $error, string $branchContext): ?string
@@ -269,7 +325,7 @@ class DatabaseChatbotService
             systemInstruction: $systemInstruction,
             input: $input,
             temperature: 0.2,
-            maxOutputTokens: 420
+            maxOutputTokens: 1024
         );
 
         if ($text !== null && trim($text) !== '') {

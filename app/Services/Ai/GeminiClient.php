@@ -100,7 +100,7 @@ class GeminiClient
         }
 
         $baseUrl = rtrim((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1'), '/');
-        $timeout = max(2, (int) config('services.gemini.timeout', 10));
+        $timeout = max(2, (int) config('services.gemini.timeout', 25));
         $models = array_values(array_unique(array_filter([
             $this->model(),
             (string) config('services.gemini.fallback_model', 'gemini-3.5-flash-lite'),
@@ -141,8 +141,8 @@ class GeminiClient
                     'body' => substr($response->body(), 0, 300),
                 ]);
 
-                // Only retry on fallback model if the primary model had transient 503/429 overload
-                if (!in_array($response->status(), [429, 500, 502, 503, 504], true) || $idx === count($models) - 1) {
+                // Retry on fallback model if the primary model is unavailable or overloaded
+                if (!in_array($response->status(), [404, 429, 500, 502, 503, 504], true) || $idx === count($models) - 1) {
                     return null;
                 }
             } catch (\Throwable $e) {
