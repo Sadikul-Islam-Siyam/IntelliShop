@@ -1,4 +1,11 @@
 /* Purchase Orders & Goods Receiving — Light SaaS Stylesheet */
+.po-container,
+.po-container *,
+.po-container *::before,
+.po-container *::after {
+    box-sizing: border-box;
+}
+
 .po-container {
     max-width: 1380px;
     width: 100%;
@@ -107,18 +114,31 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: #475569;
+    margin: 0;
+    line-height: 1.25;
+    white-space: nowrap;
 }
 
 .po-input,
-.po-select {
+.po-select,
+.is-page-body .po-input,
+.is-page-body .po-select {
+    box-sizing: border-box;
+    display: block;
     width: 100%;
     height: 39px;
+    margin: 0;
     padding: 0.45rem 0.75rem;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     background: #ffffff;
     color: #0f172a;
     font-size: 0.875rem;
+    line-height: 1.25;
+}
+
+.po-filter-bar .po-btn {
+    height: 39px;
 }
 
 .po-input:focus,
