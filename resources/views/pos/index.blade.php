@@ -126,6 +126,45 @@
                     </div>
                 </div>
 
+                {{-- Optional Customer Selector --}}
+                <div class="pos-customer-wrap">
+                    <label for="pos-customer-search" style="display:block;font-size:0.72rem;font-weight:600;color:#64748b;margin-bottom:3px;">Customer (Optional)</label>
+                    <input type="hidden" id="pos-customer-id" value="">
+                    <div id="pos-customer-input-box" class="pos-customer-input-box">
+                        <input
+                            type="text"
+                            id="pos-customer-search"
+                            class="pos-customer-input"
+                            placeholder="Walk-in — search customer by name or phone..."
+                            autocomplete="off"
+                        >
+                        <div id="pos-customer-results" class="pos-customer-results" role="listbox"></div>
+                    </div>
+                    <div id="pos-customer-selected" class="pos-customer-pill" style="display:none;">
+                        <div class="pos-customer-pill-info">
+                            <strong id="pos-customer-pill-name"></strong>
+                            <span id="pos-customer-pill-meta"></span>
+                        </div>
+                        <button type="button" id="pos-customer-clear" class="pos-customer-clear" title="Revert to walk-in customer">&times;</button>
+                    </div>
+                    <div id="pos-customer-quick-form" class="pos-customer-quick-form" style="display:none;">
+                        <div class="pos-quick-form-head">
+                            <strong>New Customer</strong>
+                            <button type="button" id="pos-new-cust-cancel" class="pos-quick-form-close" title="Cancel">&times;</button>
+                        </div>
+                        <div class="pos-quick-form-fields">
+                            <input type="text" id="pos-new-cust-name" class="pos-customer-input" placeholder="Customer full name *" maxlength="100" autocomplete="off">
+                            <input type="text" id="pos-new-cust-phone" class="pos-customer-input" placeholder="Phone number *" maxlength="20" autocomplete="off">
+                            <input type="email" id="pos-new-cust-email" class="pos-customer-input" placeholder="Email (optional)" maxlength="100" autocomplete="off">
+                        </div>
+                        <div id="pos-new-cust-error" class="pos-quick-form-error" style="display:none;"></div>
+                        <div class="pos-quick-form-actions">
+                            <button type="button" id="pos-new-cust-cancel-btn" class="is-btn" style="padding:4px 10px;font-size:0.75rem;">Cancel</button>
+                            <button type="button" id="pos-new-cust-save" class="is-btn is-btn-primary" style="padding:4px 12px;font-size:0.75rem;">Save &amp; Attach</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:0.85rem;">
                     <div>
                         <label for="pos-payment" style="display:block;font-size:0.72rem;font-weight:600;color:#64748b;margin-bottom:3px;">Payment</label>

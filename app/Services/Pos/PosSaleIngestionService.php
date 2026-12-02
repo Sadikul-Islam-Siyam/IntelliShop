@@ -4,6 +4,7 @@ namespace App\Services\Pos;
 
 use App\Contracts\InventoryService;
 use App\Models\Branch;
+use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\InventoryBatch;
 use App\Models\Product;
@@ -159,10 +160,22 @@ class PosSaleIngestionService
                 $resolvedCashierId = $posUser->id;
             }
 
+            $customerId = !empty($payload['customer_id']) ? (int) $payload['customer_id'] : null;
+            $customerBeforePoints = null;
+            $customerModel = null;
+            if ($customerId) {
+                $customerModel = Customer::find($customerId);
+                if ($customerModel) {
+                    $customerBeforePoints = (int) ($customerModel->loyalty_points ?? 0);
+                } else {
+                    $customerId = null;
+                }
+            }
+
             $sale = Sale::create([
                 'invoice_no' => $invoiceNo,
                 'branch_id' => $branch->id,
-                'customer_id' => null,
+                'customer_id' => $customerId,
                 'cashier_id' => $resolvedCashierId,
                 'sale_date' => now(),
                 'subtotal' => round($subtotal, 2),
@@ -172,6 +185,11 @@ class PosSaleIngestionService
                 'payment_method' => $paymentMethod,
                 'status' => 'completed',
             ]);
+
+            $customerAfterPoints = $customerModel ? (int) ($customerModel->fresh()->loyalty_points ?? 0) : null;
+            $pointsEarned = ($customerAfterPoints !== null && $customerBeforePoints !== null)
+                ? max(0, $customerAfterPoints - $customerBeforePoints)
+                : 0;
 
             $receiptItems = [];
 
@@ -228,6 +246,10 @@ class PosSaleIngestionService
                     'invoice_no' => $sale->invoice_no,
                     'branch_id' => $branch->id,
                     'branch_name' => $branch->name,
+                    'customer_id' => $customerId,
+                    'customer_name' => $customerModel?->name,
+                    'loyalty_points_earned' => $pointsEarned,
+                    'customer_loyalty_points' => $customerAfterPoints,
                     'sale_date' => $sale->sale_date?->toDateTimeString(),
                     'subtotal' => (float) $sale->subtotal,
                     'discount_amount' => (float) $sale->discount_amount,

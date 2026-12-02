@@ -417,6 +417,194 @@
     100% { background-color: #f8fafc; }
 }
 
+/* Optional Customer Selector */
+.pos-customer-wrap {
+    margin-bottom: 0.75rem;
+    position: relative;
+}
+
+.pos-customer-input-box {
+    position: relative;
+}
+
+.pos-customer-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 34px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 0 10px;
+    font-size: 0.82rem;
+    background: #fff;
+    color: #0f172a;
+}
+
+.pos-customer-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.pos-customer-results {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 40;
+}
+
+.pos-customer-results.is-open {
+    display: block;
+}
+
+.pos-customer-option {
+    width: 100%;
+    border: none;
+    background: transparent;
+    text-align: left;
+    padding: 8px 10px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.8rem;
+    color: #0f172a;
+}
+
+.pos-customer-option:last-child {
+    border-bottom: none;
+}
+
+.pos-customer-option:hover {
+    background: #eff6ff;
+}
+
+.pos-customer-pts {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #047857;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 999px;
+    padding: 1px 7px;
+    white-space: nowrap;
+}
+
+.pos-customer-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #0f172a;
+    font-size: 0.8rem;
+}
+
+.pos-customer-pill-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.pos-customer-pill-info span {
+    font-size: 0.72rem;
+    color: #475569;
+}
+
+.pos-customer-clear {
+    border: none;
+    background: #dbeafe;
+    color: #1d4ed8;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.pos-customer-clear:hover {
+    background: #bfdbfe;
+}
+
+.pos-customer-register-trigger {
+    width: 100%;
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #1d4ed8;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 8px 10px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pos-customer-register-trigger:hover {
+    background: #eff6ff;
+}
+
+.pos-customer-quick-form {
+    margin-top: 6px;
+    padding: 10px;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #bfdbfe;
+}
+
+.pos-quick-form-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+    color: #0f172a;
+}
+
+.pos-quick-form-close {
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.pos-quick-form-fields {
+    display: grid;
+    gap: 6px;
+}
+
+.pos-quick-form-error {
+    margin-top: 6px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #b91c1c;
+}
+
+.pos-quick-form-actions {
+    margin-top: 8px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
 /* 80mm Supershop Thermal Receipt (Print Only) */
 #pos-thermal-receipt {
     display: none;
