@@ -39,6 +39,11 @@
                 {{ session('success') }}
             </div>
         @endif
+        @if($errors->has('promotion_run'))
+            <div role="alert" style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; font-weight: 600;">
+                Promotion run failed: {{ $errors->first('promotion_run') }}
+            </div>
+        @endif
 
         <div class="stat-grid">
             <div class="stat-card">
@@ -86,12 +91,12 @@
 
         <div class="action-banner">
             <div>
-                <h3 style="margin: 0 0 6px 0; font-size: 18px; font-weight: 700;">Trigger Promotion Run (artisan promotions:send)</h3>
-                <p style="margin: 0; opacity: 0.9; font-size: 14px;">Evaluates past customer purchases, matches available active discounts, and queues personalized promotion emails.</p>
+                <h3 style="margin: 0 0 6px 0; font-size: 18px; font-weight: 700;">Run Promotion Campaign</h3>
+                <p style="margin: 0; opacity: 0.9; font-size: 14px;">Runs the promotion command to match customer purchases with active discounts and process personalized emails.</p>
             </div>
-            <form action="{{ route('promotions.send') }}" method="POST">
+            <form id="promotion-run-form" action="{{ route('promotions.send') }}" method="POST">
                 @csrf
-                <button type="submit" class="btn-dispatch">Run Promotion Engine</button>
+                <button id="promotion-run-button" type="submit" class="btn-dispatch">Run Promotion Engine</button>
             </form>
         </div>
 
@@ -160,6 +165,14 @@
 
     @include('partials.footer')
     <script>
+        document.getElementById('promotion-run-form')?.addEventListener('submit', function () {
+            const button = document.getElementById('promotion-run-button');
+            if (!button) return;
+            button.disabled = true;
+            button.textContent = 'Running Promotion Engine...';
+            button.style.cursor = 'wait';
+        });
+
         (function () {
             const btn = document.getElementById('btn-ai-promo-draft');
             const seg = document.getElementById('ai-promo-segment');

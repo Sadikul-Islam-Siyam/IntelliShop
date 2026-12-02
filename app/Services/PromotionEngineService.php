@@ -42,7 +42,7 @@ class PromotionEngineService
                     $match['product'],
                     $match['discount'],
                     $match['message']
-                );
+                )->onConnection('sync');
                 $dispatched[] = [
                     'customer_id' => $customer->id,
                     'product_id' => $match['product']->id,
