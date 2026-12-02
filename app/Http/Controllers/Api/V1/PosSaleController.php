@@ -28,6 +28,7 @@ class PosSaleController extends Controller
             : ($user?->branch_id ?: (int) (Branch::where('status', 'active')->value('id') ?? 1));
 
         $q = trim((string) $request->query('q', ''));
+        $loadAll = $request->boolean('all', false);
 
         $products = Product::query()
             ->where('status', 'active')
@@ -39,7 +40,7 @@ class PosSaleController extends Controller
                 });
             })
             ->orderBy('name')
-            ->limit(24)
+            ->when(!$loadAll, fn ($query) => $query->limit(24))
             ->get(['id', 'name', 'sku', 'barcode', 'selling_price']);
 
         $stockMap = Inventory::query()

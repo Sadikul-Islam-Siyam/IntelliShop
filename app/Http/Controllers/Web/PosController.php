@@ -26,18 +26,17 @@ class PosController extends Controller
             $branches = $branches->where('id', $selectedBranchId)->values();
         }
 
-        $products = Product::query()
+        $allActive = Product::query()
             ->where('status', 'active')
             ->orderBy('name')
-            ->limit(24)
             ->get(['id', 'name', 'sku', 'barcode', 'selling_price']);
 
         $stockMap = Inventory::query()
             ->where('branch_id', $selectedBranchId)
-            ->whereIn('product_id', $products->pluck('id'))
+            ->whereIn('product_id', $allActive->pluck('id'))
             ->pluck('quantity_available', 'product_id');
 
-        $initialProducts = $products->map(fn (Product $p) => [
+        $allCatalog = $allActive->map(fn (Product $p) => [
             'id' => $p->id,
             'name' => $p->name,
             'sku' => $p->sku,
@@ -45,6 +44,8 @@ class PosController extends Controller
             'selling_price' => (float) $p->selling_price,
             'on_hand' => (int) ($stockMap[$p->id] ?? 0),
         ])->values()->all();
+
+        $initialProducts = array_slice($allCatalog, 0, 24);
 
         $recentSales = Sale::query()
             ->with(['branch:id,name'])
@@ -59,6 +60,7 @@ class PosController extends Controller
             'branches' => $branches,
             'selectedBranchId' => $selectedBranchId,
             'initialProducts' => $initialProducts,
+            'allCatalog' => $allCatalog,
             'recentSales' => $recentSales,
             'posApiEndpoint' => url('/api/v1/pos/sales'),
         ]);
