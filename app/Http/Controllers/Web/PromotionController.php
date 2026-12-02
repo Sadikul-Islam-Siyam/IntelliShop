@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\ProductPromotion;
 use App\Services\Ai\PromotionDraftService;
-use App\Services\PromotionEngineService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\View\View;
 
 class PromotionController extends Controller
@@ -26,19 +26,24 @@ class PromotionController extends Controller
         return view('promotions.index', compact('promotions', 'totalSent', 'totalOpened', 'totalCustomers'));
     }
 
-    public function send(Request $request, PromotionEngineService $service)
+    public function send(Request $request)
     {
-        $targetCustomer = null;
+        $arguments = [];
         if ($request->filled('customer_id')) {
-            $targetCustomer = Customer::findOrFail($request->input('customer_id'));
+            $customer = Customer::findOrFail($request->input('customer_id'));
+            $arguments['--customer'] = $customer->id;
         }
 
-        $result = $service->run($targetCustomer);
+        $exitCode = Artisan::call('promotions:send', $arguments);
+        $output = trim(Artisan::output());
 
-        return redirect()->route('promotions.index')->with(
-            'success',
-            "Promotions processed: {$result['dispatched_count']} queued/sent, {$result['skipped_count']} customers skipped (no active discount match)."
-        );
+        if ($exitCode !== 0) {
+            return redirect()->route('promotions.index')->withErrors([
+                'promotion_run' => $output ?: 'The promotion command failed to complete.',
+            ]);
+        }
+
+        return redirect()->route('promotions.index')->with('success', $output ?: 'Promotion run completed.');
     }
 
     public function aiDraft(Request $request, PromotionDraftService $draftService): JsonResponse
