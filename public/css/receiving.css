@@ -1,0 +1,221 @@
+/* Goods Receiving Terminal — extends pos.css visual language */
+.rcv-layout {
+    display: grid;
+    grid-template-columns: 1fr 480px;
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (max-width: 1080px) {
+    .rcv-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+.rcv-missing-panel {
+    margin-top: 1rem;
+    padding: 1rem 1.1rem;
+    border-radius: 12px;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    border-left: 4px solid #d97706;
+}
+
+.rcv-missing-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.7rem;
+}
+
+.rcv-missing-title {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #92400e;
+    margin: 0;
+}
+
+.rcv-missing-sub {
+    font-size: 0.78rem;
+    color: #78350f;
+    margin: 0 0 0.75rem 0;
+}
+
+.rcv-reg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+@media (max-width: 640px) {
+    .rcv-reg-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.rcv-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.rcv-field label {
+    font-size: 0.71rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #475569;
+}
+
+.rcv-field input,
+.rcv-field select {
+    box-sizing: border-box;
+    width: 100%;
+    height: 36px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 0 10px;
+    font-size: 0.83rem;
+    background: #ffffff;
+    color: #0f172a;
+}
+
+.rcv-field input:focus,
+.rcv-field select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.rcv-queue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    max-height: 410px;
+    overflow-y: auto;
+    margin-bottom: 0.9rem;
+}
+
+.rcv-item-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.75rem 0.85rem;
+}
+
+.rcv-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+}
+
+.rcv-item-name {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.rcv-item-meta {
+    font-size: 0.74rem;
+    color: #64748b;
+    font-family: var(--is-mono, monospace);
+}
+
+.rcv-item-controls {
+    display: grid;
+    grid-template-columns: 112px 1fr 1fr;
+    gap: 0.45rem;
+    align-items: end;
+}
+
+.rcv-item-controls-row2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+    margin-top: 0.45rem;
+}
+
+.rcv-mini-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 2px;
+}
+
+.rcv-mini-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 31px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 0 7px;
+    font-size: 0.79rem;
+    background: #ffffff;
+    color: #0f172a;
+}
+
+.rcv-qty-stepper {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.rcv-qty-btn {
+    width: 26px;
+    height: 31px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #0f172a;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.rcv-qty-btn:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+.rcv-remove-btn {
+    border: none;
+    background: #fee2e2;
+    color: #b91c1c;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.rcv-remove-btn:hover {
+    background: #fecaca;
+}
+
+.rcv-submit-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 10px;
+    font-size: 0.9rem;
+    background: #059669 !important;
+    border-color: #059669 !important;
+    color: #ffffff !important;
+}
+
+.rcv-submit-btn:hover:not(:disabled) {
+    background: #047857 !important;
+    border-color: #047857 !important;
+}
+
+.rcv-submit-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}

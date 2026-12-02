@@ -80,7 +80,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/purchase-orders/{purchaseOrder}/items/{item}', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'destroyItem'])->name('purchase-orders.items.destroy');
     });
     Route::middleware('role:admin,super-admin,inventory-manager,branch-manager')->group(function () {
-        Route::get('/receiving', [\App\Http\Controllers\Web\ReceivingController::class, 'queue'])->name('receiving.index');
+        Route::get('/receiving', [\App\Http\Controllers\Web\ReceivingController::class, 'index'])->name('receiving.index');
         Route::get('/purchase-orders/{purchaseOrder}/receive', [\App\Http\Controllers\Web\ReceivingController::class, 'create'])->name('purchase-orders.receive.form');
         Route::post('/purchase-orders/{purchaseOrder}/receive', [\App\Http\Controllers\Web\ReceivingController::class, 'store'])->name('purchase-orders.receive.store');
     });

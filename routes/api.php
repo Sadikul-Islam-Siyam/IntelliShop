@@ -105,7 +105,7 @@ Route::prefix('v1')->group(function () {
             Route::post('suppliers/fulfillment', [\App\Http\Controllers\Api\V1\SupplierEvaluationController::class, 'recalculateFulfillment'])->name('api.v1.suppliers.fulfillment');
         });
 
-        Route::middleware('role:admin,branch-manager,inventory-manager,purchase-manager,system-analyst')->group(function () {
+        Route::middleware('role:admin,super-admin,branch-manager,inventory-manager,purchase-manager,system-analyst')->group(function () {
             Route::get('suppliers', [SupplierController::class, 'index'])->name('api.v1.suppliers.index');
             Route::get('suppliers/{supplier}', [SupplierController::class, 'show'])->name('api.v1.suppliers.show');
         });
@@ -132,6 +132,11 @@ Route::prefix('v1')->group(function () {
         });
         Route::middleware('role:admin,super-admin,inventory-manager,branch-manager')->group(function () {
             Route::post('purchase-orders/{purchaseOrder}/receive', [\App\Http\Controllers\Api\V1\ReceivingController::class, 'store'])->name('api.v1.purchase-orders.receive');
+            Route::get('receiving/products', [\App\Http\Controllers\Api\V1\ReceivingController::class, 'products'])->name('api.v1.receiving.products');
+            Route::post('receiving/products', [\App\Http\Controllers\Api\V1\ReceivingController::class, 'registerProduct'])->name('api.v1.receiving.products.store');
+            Route::post('receiving/suppliers', [\App\Http\Controllers\Api\V1\ReceivingController::class, 'registerSupplier'])->name('api.v1.receiving.suppliers.store');
+            Route::post('receiving/direct', [\App\Http\Controllers\Api\V1\ReceivingController::class, 'receiveDirect'])->name('api.v1.receiving.direct');
+            Route::post('receiving/barcode/decode', [\App\Http\Controllers\Api\V1\PosScanController::class, 'decodeFrame'])->name('api.v1.receiving.barcode.decode');
         });
         Route::middleware('role:admin')->group(function () {
             Route::get('settings', [SettingsController::class, 'index'])->name('api.v1.settings.index');
