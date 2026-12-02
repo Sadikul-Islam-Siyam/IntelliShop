@@ -23,6 +23,7 @@ class SupplierController extends Controller
         if ($search = trim((string) $request->query('search', ''))) {
             $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
                 ->orWhere('contact_person', 'like', "%{$search}%")
+                ->orWhere('phone', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%"));
         }
 
