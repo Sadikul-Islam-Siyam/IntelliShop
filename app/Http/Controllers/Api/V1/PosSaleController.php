@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
+use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\Product;
+use App\Services\AuditLogger;
 use App\Services\Pos\PosSaleIngestionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,6 +66,67 @@ class PosSaleController extends Controller
     }
 
     /**
+     * POST /api/v1/pos/customers
+     * Quick-register a new customer directly from the POS counter when phone lookup finds no match.
+     */
+    public function registerCustomer(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+            'phone' => 'required|string|max:20',
+            'email' => 'nullable|email|max:100|unique:customers,email',
+        ]);
+
+        $phone = trim($validated['phone']);
+        $existing = Customer::query()->where('phone', $phone)->first();
+        if ($existing) {
+            return response()->json([
+                'message' => 'A customer with this phone number already exists — attached existing profile.',
+                'data' => [
+                    'id' => $existing->id,
+                    'name' => $existing->name,
+                    'phone' => $existing->phone,
+                    'email' => $existing->email,
+                    'loyalty_points' => (int) ($existing->loyalty_points ?? 0),
+                    'segment' => $existing->segment ?? 'new',
+                ],
+                'existing' => true,
+            ], 200);
+        }
+
+        $customer = Customer::create([
+            'name' => trim($validated['name']),
+            'phone' => $phone,
+            'email' => !empty($validated['email']) ? trim((string) $validated['email']) : null,
+            'loyalty_points' => 0,
+            'segment' => 'new',
+        ]);
+
+        if ($request->user()) {
+            AuditLogger::log(
+                $request->user()->id,
+                'customers.pos_register',
+                'customers',
+                $customer->id,
+                ['name' => $customer->name, 'phone' => $customer->phone]
+            );
+        }
+
+        return response()->json([
+            'message' => "Customer {$customer->name} registered.",
+            'data' => [
+                'id' => $customer->id,
+                'name' => $customer->name,
+                'phone' => $customer->phone,
+                'email' => $customer->email,
+                'loyalty_points' => (int) ($customer->loyalty_points ?? 0),
+                'segment' => $customer->segment ?? 'new',
+            ],
+            'existing' => false,
+        ], 201);
+    }
+
+    /**
      * POST /api/v1/pos/sales
      * Ingests a completed POS sale from either an authenticated cashier session
      * or an external physical POS terminal using X-POS-TOKEN.
@@ -92,6 +155,7 @@ class PosSaleController extends Controller
 
         $validated = $request->validate([
             'branch_id' => 'required|integer|exists:branches,id',
+            'customer_id' => 'nullable|integer|exists:customers,id',
             'payment_method' => 'nullable|string|in:cash,card,mobile_banking,other',
             'discount_amount' => 'nullable|numeric|min:0',
             'tax_rate' => 'nullable|numeric|min:0|max:50',

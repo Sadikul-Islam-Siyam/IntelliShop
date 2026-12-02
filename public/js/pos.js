@@ -36,6 +36,22 @@
     const cartEl = document.getElementById('pos-cart-list');
     const itemCountEl = document.getElementById('pos-item-count');
     const clearBtn = document.getElementById('pos-clear-cart');
+    const customerIdIn = document.getElementById('pos-customer-id');
+    const customerInputBox = document.getElementById('pos-customer-input-box');
+    const customerSearchIn = document.getElementById('pos-customer-search');
+    const customerResultsEl = document.getElementById('pos-customer-results');
+    const customerSelectedEl = document.getElementById('pos-customer-selected');
+    const customerPillNameEl = document.getElementById('pos-customer-pill-name');
+    const customerPillMetaEl = document.getElementById('pos-customer-pill-meta');
+    const customerClearBtn = document.getElementById('pos-customer-clear');
+    const customerQuickForm = document.getElementById('pos-customer-quick-form');
+    const newCustNameIn = document.getElementById('pos-new-cust-name');
+    const newCustPhoneIn = document.getElementById('pos-new-cust-phone');
+    const newCustEmailIn = document.getElementById('pos-new-cust-email');
+    const newCustErrorEl = document.getElementById('pos-new-cust-error');
+    const newCustSaveBtn = document.getElementById('pos-new-cust-save');
+    const newCustCancelX = document.getElementById('pos-new-cust-cancel');
+    const newCustCancelBtn = document.getElementById('pos-new-cust-cancel-btn');
     const paymentSel = document.getElementById('pos-payment');
     const discountIn = document.getElementById('pos-discount');
     const subtotalEl = document.getElementById('pos-subtotal');
@@ -417,6 +433,16 @@
             loadProducts('');
         } else {
             beepError();
+            if (lastStripEl) {
+                lastStripEl.innerHTML = `
+                    <div>
+                        <div class="pos-last-name" style="color:#b91c1c;">Barcode "${esc(code)}" not found in database</div>
+                        <div class="pos-last-meta">Register this product and receive its stock first.</div>
+                    </div>
+                    <a href="/receiving?register_barcode=${encodeURIComponent(code)}" class="is-btn is-btn-primary" style="padding:5px 11px;font-size:0.75rem;text-decoration:none;white-space:nowrap;">Register Product &rarr;</a>
+                `;
+                lastStripEl.classList.add('is-show');
+            }
             window.IntelliShopUX?.toast(`Barcode "${code}" not found in catalog.`, 'error', 2400);
             scanInput.select();
         }
@@ -447,6 +473,16 @@
         } else {
             beepError();
             setCamStatus(`${source} read "${clean}"${fmtTag} — not in catalog.`, 'is-err');
+            if (lastStripEl) {
+                lastStripEl.innerHTML = `
+                    <div>
+                        <div class="pos-last-name" style="color:#b91c1c;">Barcode "${esc(clean)}" not found in database</div>
+                        <div class="pos-last-meta">Click to register this barcode and add stock in Goods Receiving.</div>
+                    </div>
+                    <a href="/receiving?register_barcode=${encodeURIComponent(clean)}" class="is-btn is-btn-primary" style="padding:5px 11px;font-size:0.75rem;text-decoration:none;white-space:nowrap;">Register Product &rarr;</a>
+                `;
+                lastStripEl.classList.add('is-show');
+            }
             window.IntelliShopUX?.toast(`Barcode "${clean}" not found in catalog.`, 'error', 2000);
         }
     }
@@ -700,6 +736,13 @@
         `).join('');
 
         const paymentText = String(sale.payment_method || 'cash').replace('_', ' ').toUpperCase();
+        const customerBlock = sale.customer_name ? `
+            <div>Customer: ${esc(sale.customer_name)}</div>
+        ` : '';
+        const loyaltyBlock = sale.customer_name && Number(sale.loyalty_points_earned || 0) > 0 ? `
+            <div class="tr-row"><span>Points Earned</span><span>+${Number(sale.loyalty_points_earned)} pts</span></div>
+            <div class="tr-row"><span>Loyalty Balance</span><span>${Number(sale.customer_loyalty_points || 0)} pts</span></div>
+        ` : '';
         const cashBlock = sale.payment_method === 'cash' && paidAmount > 0 ? `
             <div class="tr-row"><span>Cash Paid</span><span>${fmt(paidAmount)}</span></div>
             <div class="tr-row tr-bold"><span>Change</span><span>${fmt(Math.max(0, changeAmount))}</span></div>
@@ -712,6 +755,7 @@
                 <div>Invoice: ${esc(sale.invoice_no)}</div>
                 <div>${esc((sale.sale_date || '').slice(0, 19).replace('T', ' '))}</div>
                 <div>Cashier: ${esc(cashierName)}</div>
+                ${customerBlock}
             </div>
             <hr class="tr-hr">
             ${itemRows}
@@ -721,6 +765,7 @@
             <div class="tr-row tr-bold" style="font-size:13px;margin-top:3px;"><span>NET TOTAL</span><span>${fmt(sale.total_amount)}</span></div>
             <div class="tr-row" style="margin-top:3px;"><span>Payment</span><span>${esc(paymentText)}</span></div>
             ${cashBlock}
+            ${loyaltyBlock}
             <hr class="tr-hr">
             <div class="tr-center">Thank you for shopping at IntelliShop!</div>
         `;
@@ -748,9 +793,209 @@
         }
     });
 
+    // Optional Customer Selector (live search via /api/v1/customers)
+    let selectedCustomer = null;
+    let customerSearchTimer = null;
+
+    function closeQuickRegister() {
+        if (customerQuickForm) customerQuickForm.style.display = 'none';
+        if (newCustErrorEl) {
+            newCustErrorEl.style.display = 'none';
+            newCustErrorEl.textContent = '';
+        }
+    }
+
+    function openQuickRegister(prefillQuery) {
+        if (!customerQuickForm) return;
+        if (customerResultsEl) customerResultsEl.classList.remove('is-open');
+        const q = String(prefillQuery || '').trim();
+        const looksLikePhone = q.length >= 3 && /^[+\d\s\-()]+$/.test(q);
+        if (newCustNameIn) newCustNameIn.value = looksLikePhone ? '' : q;
+        if (newCustPhoneIn) newCustPhoneIn.value = looksLikePhone ? q : '';
+        if (newCustEmailIn) newCustEmailIn.value = '';
+        if (newCustErrorEl) {
+            newCustErrorEl.style.display = 'none';
+            newCustErrorEl.textContent = '';
+        }
+        customerQuickForm.style.display = 'block';
+        if (looksLikePhone) newCustNameIn?.focus();
+        else newCustPhoneIn?.focus();
+    }
+
+    function selectCustomer(c) {
+        selectedCustomer = c;
+        closeQuickRegister();
+        if (customerIdIn) customerIdIn.value = String(c.id);
+        if (customerPillNameEl) customerPillNameEl.textContent = c.name || `Customer #${c.id}`;
+        if (customerPillMetaEl) {
+            const parts = [];
+            if (c.phone) parts.push(c.phone);
+            parts.push(`${Number(c.loyalty_points || 0)} pts`);
+            customerPillMetaEl.textContent = parts.join(' • ');
+        }
+        if (customerInputBox) customerInputBox.style.display = 'none';
+        if (customerSelectedEl) customerSelectedEl.style.display = 'flex';
+        if (customerResultsEl) customerResultsEl.classList.remove('is-open');
+    }
+
+    function clearSelectedCustomer() {
+        selectedCustomer = null;
+        closeQuickRegister();
+        if (customerIdIn) customerIdIn.value = '';
+        if (customerSearchIn) customerSearchIn.value = '';
+        if (customerSelectedEl) customerSelectedEl.style.display = 'none';
+        if (customerInputBox) customerInputBox.style.display = 'block';
+        if (customerResultsEl) {
+            customerResultsEl.innerHTML = '';
+            customerResultsEl.classList.remove('is-open');
+        }
+    }
+
+    async function fetchCustomers(query) {
+        if (!customerResultsEl) return;
+        try {
+            const q = String(query || '').trim();
+            const url = `/api/v1/customers?per_page=8&search=${encodeURIComponent(q)}`;
+            const res = await fetch(url, {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            if (!res.ok) return;
+            const json = await res.json();
+            const rows = Array.isArray(json.data) ? json.data : [];
+            const registerLabel = q
+                ? `+ Register new customer${/^[+\d\s\-()]+$/.test(q) ? ` (${esc(q)})` : ''}`
+                : '+ Register new customer';
+
+            if (!rows.length) {
+                customerResultsEl.innerHTML = `
+                    <div style="padding:8px 10px;font-size:0.78rem;color:#64748b;">
+                        No customer found${q ? ` for "<strong>${esc(q)}</strong>"` : ''}.
+                    </div>
+                    <button type="button" class="pos-customer-register-trigger" id="pos-open-quick-register">
+                        ${registerLabel}
+                    </button>
+                `;
+                customerResultsEl.querySelector('#pos-open-quick-register')?.addEventListener('click', () => openQuickRegister(q));
+                customerResultsEl.classList.add('is-open');
+                return;
+            }
+            customerResultsEl.innerHTML = rows.map((c) => `
+                <button type="button" class="pos-customer-option" data-cid="${c.id}">
+                    <span>
+                        <div style="font-weight:600;">${esc(c.name)}</div>
+                        <div style="font-size:0.72rem;color:#64748b;">${esc(c.phone || c.email || 'No phone')}</div>
+                    </span>
+                    <span class="pos-customer-pts">${Number(c.loyalty_points || 0)} pts</span>
+                </button>
+            `).join('') + `
+                <button type="button" class="pos-customer-register-trigger" id="pos-open-quick-register">
+                    ${registerLabel}
+                </button>
+            `;
+            customerResultsEl.querySelectorAll('.pos-customer-option').forEach((btn, idx) => {
+                btn.addEventListener('click', () => selectCustomer(rows[idx]));
+            });
+            customerResultsEl.querySelector('#pos-open-quick-register')?.addEventListener('click', () => openQuickRegister(q));
+            customerResultsEl.classList.add('is-open');
+        } catch (err) {
+            // Silent fail — walk-in remains available
+        }
+    }
+
+    async function saveQuickCustomer() {
+        const name = (newCustNameIn?.value || '').trim();
+        const phone = (newCustPhoneIn?.value || '').trim();
+        const email = (newCustEmailIn?.value || '').trim();
+
+        if (!name || !phone) {
+            if (newCustErrorEl) {
+                newCustErrorEl.textContent = 'Both customer name and phone number are required.';
+                newCustErrorEl.style.display = 'block';
+            }
+            return;
+        }
+
+        if (newCustErrorEl) newCustErrorEl.style.display = 'none';
+        const origLabel = newCustSaveBtn?.textContent || 'Save & Attach';
+        if (newCustSaveBtn) {
+            newCustSaveBtn.disabled = true;
+            newCustSaveBtn.textContent = 'Saving...';
+        }
+
+        try {
+            const res = await fetch('/api/v1/pos/customers', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({ name, phone, email: email || null }),
+                credentials: 'same-origin',
+            });
+            const json = await res.json();
+            if (!res.ok) {
+                const firstErr = json.errors ? Object.values(json.errors).flat()[0] : json.message;
+                if (newCustErrorEl) {
+                    newCustErrorEl.textContent = firstErr || 'Could not register customer.';
+                    newCustErrorEl.style.display = 'block';
+                }
+                return;
+            }
+
+            selectCustomer(json.data);
+            window.IntelliShopUX?.toast(json.message || 'Customer registered and attached.', 'success', 2400);
+            scanInput.focus();
+        } catch (err) {
+            if (newCustErrorEl) {
+                newCustErrorEl.textContent = 'Network error registering customer.';
+                newCustErrorEl.style.display = 'block';
+            }
+        } finally {
+            if (newCustSaveBtn) {
+                newCustSaveBtn.disabled = false;
+                newCustSaveBtn.textContent = origLabel;
+            }
+        }
+    }
+
+    newCustSaveBtn?.addEventListener('click', saveQuickCustomer);
+    newCustCancelX?.addEventListener('click', closeQuickRegister);
+    newCustCancelBtn?.addEventListener('click', closeQuickRegister);
+    [newCustNameIn, newCustPhoneIn, newCustEmailIn].forEach((el) => {
+        el?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveQuickCustomer();
+            } else if (e.key === 'Escape') {
+                closeQuickRegister();
+            }
+        });
+    });
+
+    customerSearchIn?.addEventListener('input', () => {
+        clearTimeout(customerSearchTimer);
+        customerSearchTimer = setTimeout(() => fetchCustomers(customerSearchIn.value.trim()), 180);
+    });
+    customerSearchIn?.addEventListener('focus', () => {
+        if (!selectedCustomer) fetchCustomers(customerSearchIn.value.trim());
+    });
+    customerClearBtn?.addEventListener('click', () => {
+        clearSelectedCustomer();
+        scanInput.focus();
+    });
+    document.addEventListener('click', (e) => {
+        if (customerResultsEl && !e.target.closest('.pos-customer-wrap')) {
+            customerResultsEl.classList.remove('is-open');
+        }
+    });
+
     clearBtn.addEventListener('click', () => {
         cart.clear();
         cashReceivedIn.value = '';
+        clearSelectedCustomer();
         renderCart();
         scanInput.focus();
     });
@@ -860,6 +1105,7 @@
 
         const payload = {
             branch_id: Number(branchSel.value),
+            customer_id: selectedCustomer ? Number(selectedCustomer.id) : null,
             payment_method: paymentSel.value,
             discount_amount: Number(discountIn.value || 0),
             items: Array.from(cart.values()).map((entry) => ({
@@ -907,9 +1153,12 @@
 
             buildThermalReceipt(sale, data.items || [], paidAmount, changeAmount);
             receiptTitle.textContent = `✓ ${sale.invoice_no} — ${fmt(sale.total_amount)}`;
+            const custLine = sale.customer_name
+                ? `<div style="margin-top:4px;">Customer: <strong>${esc(sale.customer_name)}</strong>${Number(sale.loyalty_points_earned || 0) > 0 ? ` &bull; +${Number(sale.loyalty_points_earned)} loyalty pts (Total: ${Number(sale.customer_loyalty_points || 0)} pts)` : ''}</div>`
+                : '';
             receiptDetails.innerHTML = (data.items || []).map((it) =>
                 `<div>${esc(it.name)} &times; ${it.quantity} &bull; Stock: <strong>${it.stock_before} &rarr; ${it.stock_after}</strong></div>`
-            ).join('') + (sale.payment_method === 'cash' && paidAmount > 0
+            ).join('') + custLine + (sale.payment_method === 'cash' && paidAmount > 0
                 ? `<div style="margin-top:4px;font-weight:700;">Paid: ${fmt(paidAmount)} &bull; Change: ${fmt(Math.max(0, changeAmount))}</div>`
                 : '');
             receiptBox.classList.add('is-show');
@@ -929,6 +1178,7 @@
             cart.clear();
             discountIn.value = '0';
             cashReceivedIn.value = '';
+            clearSelectedCustomer();
             renderCart();
             beepCheckout();
             window.IntelliShopUX?.toast(`Sale ${sale.invoice_no} saved & stock deducted!`, 'success');
