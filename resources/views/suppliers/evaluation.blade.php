@@ -34,14 +34,20 @@
             </div>
 
             <div class="filter-field">
-                <label for="product_id" class="filter-label">Product</label>
-                <select name="product_id" id="product_id" class="filter-select">
-                    @foreach($products as $p)
-                        <option value="{{ $p->id }}" {{ (int) $selectedProductId === (int) $p->id ? 'selected' : '' }}>
-                            {{ $p->name }}@if(!empty($p->sku)) ({{ $p->sku }})@endif
-                        </option>
-                    @endforeach
-                </select>
+                <label for="product_search" class="filter-label">Product</label>
+                <div class="is-combobox" data-combobox="products" data-autosubmit="1">
+                    <input type="hidden" name="product_id" id="product_id" value="{{ $selectedProductId }}">
+                    <input
+                        type="text"
+                        id="product_search"
+                        class="is-combobox-input"
+                        value="{{ $selectedProduct ? ($selectedProduct->name . (!empty($selectedProduct->sku) ? ' (' . $selectedProduct->sku . ')' : '')) : '' }}"
+                        placeholder="Search product or SKU..."
+                        autocomplete="off"
+                    >
+                    <span class="is-combobox-caret">&#9662;</span>
+                    <div class="is-combobox-menu"></div>
+                </div>
             </div>
 
             <div class="filter-field">

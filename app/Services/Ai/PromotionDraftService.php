@@ -39,16 +39,20 @@ class PromotionDraftService
             ->orderByDesc('surplus_qty')
             ->first();
 
-        $crossSellText = $topRule && $topRule->antecedent && $topRule->consequent
-            ? "{$topRule->antecedent->name} paired with {$topRule->consequent->name} (Lift " . number_format((float) $topRule->lift, 2) . 'x)'
+        $crossSellPairName = $topRule && $topRule->antecedent && $topRule->consequent
+            ? "{$topRule->antecedent->name} and {$topRule->consequent->name}"
+            : 'everyday essentials bundle';
+
+        $crossSellInternalContext = $topRule && $topRule->antecedent && $topRule->consequent
+            ? "{$topRule->antecedent->name} + {$topRule->consequent->name}"
             : 'everyday essentials bundle';
 
         $markdownProduct = $topMarkdown?->product?->name;
         $suggestedDiscount = $topMarkdown ? max(5, min(50, (int) round((float) $topMarkdown->suggested_markdown_pct))) : 15;
 
         $contextSummary = $markdownProduct
-            ? "Focus product: {$markdownProduct} ({$suggestedDiscount}% clearance markdown) • Cross-sell: {$crossSellText}"
-            : "Cross-sell spotlight: {$crossSellText}";
+            ? "Focus product: {$markdownProduct} ({$suggestedDiscount}% markdown) • Bundle: {$crossSellInternalContext}"
+            : "Featured bundle: {$crossSellInternalContext}";
 
         if ($this->gemini->isConfigured()) {
             $schema = [
@@ -68,13 +72,13 @@ class PromotionDraftService
                 'currency' => 'BDT (৳)',
                 'customer_segment' => $segment,
                 'campaign_goal' => $goal ?: 'Increase repeat visits and clear surplus stock',
-                'cross_sell_pair' => $crossSellText,
+                'featured_bundle' => $crossSellPairName,
                 'clearance_product' => $markdownProduct,
                 'recommended_discount_pct' => $suggestedDiscount,
             ];
 
             $ai = $this->gemini->generateJson(
-                systemInstruction: 'You are a concise supermarket marketing copywriter for IntelliShop (Bangladesh, currency BDT ৳). Write a warm, trustworthy, short promotional email draft grounded strictly in the provided JSON context. Keep body under 70 words.',
+                systemInstruction: 'You are a concise supermarket marketing copywriter for IntelliShop (Bangladesh, currency BDT ৳). Write a warm, trustworthy, short promotional email draft grounded strictly in the provided JSON context. Never include internal analytics statistics like lift, confidence, or support scores. Keep body under 70 words.',
                 input: json_encode($promptData, JSON_UNESCAPED_UNICODE) ?: '{}',
                 schema: $schema,
                 temperature: 0.5,
@@ -101,7 +105,7 @@ class PromotionDraftService
             'segment' => $segment,
             'subject' => "Exclusive {$suggestedDiscount}% Off for Our {$segment} Shoppers at IntelliShop",
             'headline' => "Fresh Savings Tailored for {$segment} Members",
-            'body' => "Hi there! As a valued {$segment} customer at IntelliShop, enjoy {$suggestedDiscount}% off {$productHighlight} this week. Customers love our {$crossSellText} — visit your nearest branch before this limited-time offer ends!",
+            'body' => "Hi there! As a valued {$segment} customer at IntelliShop, enjoy {$suggestedDiscount}% off {$productHighlight} this week. Don't miss our popular {$crossSellPairName} combo — visit your nearest branch before this limited-time offer ends!",
             'call_to_action' => "Claim {$suggestedDiscount}% Off In-Store",
             'suggested_discount_pct' => $suggestedDiscount,
             'context_summary' => $contextSummary,

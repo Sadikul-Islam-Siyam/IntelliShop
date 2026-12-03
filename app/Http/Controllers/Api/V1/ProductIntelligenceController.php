@@ -197,18 +197,22 @@ class ProductIntelligenceController extends Controller
     {
         $user = $request->user();
         $q = trim((string) $request->query('q', ''));
+        $type = strtolower(trim((string) $request->query('type', '')));
+        $supplierId = $request->filled('supplier_id') ? (int) $request->query('supplier_id') : null;
         $branchId = $user?->branch_id ? (int) $user->branch_id : (int) (Branch::where('status', 'active')->value('id') ?? 1);
 
-        // Authorized navigation modules
+        // Authorized navigation modules (skipped when a targeted combobox type is requested)
         $modules = [];
-        foreach (NavigationBuilder::sidebarGroups($user) as $group) {
-            foreach ($group['items'] as $item) {
-                if ($q === '' || stripos($item['label'], $q) !== false || stripos($group['group'], $q) !== false) {
-                    $modules[] = [
-                        'label' => $item['label'],
-                        'group' => $group['group'],
-                        'href' => $item['href'],
-                    ];
+        if ($type === '') {
+            foreach (NavigationBuilder::sidebarGroups($user) as $group) {
+                foreach ($group['items'] as $item) {
+                    if ($q === '' || stripos($item['label'], $q) !== false || stripos($group['group'], $q) !== false) {
+                        $modules[] = [
+                            'label' => $item['label'],
+                            'group' => $group['group'],
+                            'href' => $item['href'],
+                        ];
+                    }
                 }
             }
         }
@@ -217,59 +221,86 @@ class ProductIntelligenceController extends Controller
         $suppliers = [];
         $customers = [];
 
-        if ($q !== '') {
+        if ($type === 'products' || ($type === '' && $q !== '')) {
+            $limit = $type === 'products' ? 12 : 6;
             $productRows = Product::query()
                 ->where('status', 'active')
-                ->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('sku', 'like', "%{$q}%"))
+                ->when($q !== '', fn ($w) => $w->where(fn ($sub) => $sub
+                    ->where('name', 'like', "%{$q}%")
+                    ->orWhere('sku', 'like', "%{$q}%")
+                    ->orWhere('barcode', 'like', "%{$q}%")))
                 ->orderBy('name')
-                ->limit(6)
-                ->get(['id', 'name', 'sku', 'selling_price']);
+                ->limit($limit)
+                ->get(['id', 'name', 'sku', 'barcode', 'cost_price', 'selling_price']);
 
             $invMap = Inventory::query()
                 ->whereIn('product_id', $productRows->pluck('id'))
                 ->when($branchId, fn ($w) => $w->where('branch_id', $branchId))
                 ->pluck('quantity_available', 'product_id');
 
+            $supplierTermsMap = $supplierId
+                ? ProductSupplier::query()
+                    ->where('supplier_id', $supplierId)
+                    ->whereIn('product_id', $productRows->pluck('id'))
+                    ->get()
+                    ->keyBy('product_id')
+                : collect();
+
             foreach ($productRows as $p) {
+                $term = $supplierTermsMap->get($p->id);
                 $products[] = [
                     'id' => $p->id,
                     'name' => $p->name,
                     'sku' => $p->sku,
                     'selling_price' => (float) $p->selling_price,
+                    'supply_price' => $term ? (float) $term->supply_price : (float) $p->cost_price,
+                    'contracted' => $term !== null,
+                    'min_order_qty' => $term ? (int) ($term->min_order_qty ?? 1) : 1,
+                    'order_multiple' => $term ? (int) ($term->order_multiple ?? 1) : 1,
                     'on_hand' => (int) ($invMap[$p->id] ?? 0),
                     'branch_id' => $branchId,
                 ];
             }
 
-            if ($user && $user->hasRole(['admin', 'super-admin', 'branch-manager', 'inventory-manager', 'purchase-manager', 'system-analyst'])) {
-                $suppliers = Supplier::query()
-                    ->where('name', 'like', "%{$q}%")
-                    ->orderBy('name')
-                    ->limit(4)
-                    ->get(['id', 'name', 'rating', 'status'])
-                    ->map(fn ($s) => [
-                        'id' => $s->id,
-                        'name' => $s->name,
-                        'rating' => $s->rating !== null ? (float) $s->rating : null,
-                        'href' => route('suppliers.index', ['search' => $s->name]),
-                    ])
-                    ->all();
+            if ($supplierId) {
+                usort($products, fn ($a, $b) => ((int) $b['contracted']) <=> ((int) $a['contracted']) ?: strcmp($a['name'], $b['name']));
             }
+        }
 
-            if ($user && $user->hasRole(['admin', 'super-admin', 'branch-manager', 'sales-employee', 'cashier'])) {
-                $customers = Customer::query()
-                    ->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%"))
-                    ->orderBy('name')
-                    ->limit(4)
-                    ->get(['id', 'name', 'segment'])
-                    ->map(fn ($c) => [
-                        'id' => $c->id,
-                        'name' => $c->name,
-                        'segment' => $c->segment,
-                        'href' => route('customers.history', $c->id),
-                    ])
-                    ->all();
-            }
+        if ($type === '' && $q !== '' && $user && $user->hasRole(['admin', 'super-admin', 'branch-manager', 'inventory-manager', 'purchase-manager', 'system-analyst'])) {
+            $suppliers = Supplier::query()
+                ->where('name', 'like', "%{$q}%")
+                ->orderBy('name')
+                ->limit(4)
+                ->get(['id', 'name', 'rating', 'status'])
+                ->map(fn ($s) => [
+                    'id' => $s->id,
+                    'name' => $s->name,
+                    'rating' => $s->rating !== null ? (float) $s->rating : null,
+                    'href' => route('suppliers.index', ['search' => $s->name]),
+                ])
+                ->all();
+        }
+
+        if (($type === 'customers' || ($type === '' && $q !== '')) && $user && $user->hasRole(['admin', 'super-admin', 'branch-manager', 'sales-employee', 'cashier'])) {
+            $limit = $type === 'customers' ? 12 : 4;
+            $customers = Customer::query()
+                ->when($q !== '', fn ($w) => $w->where(fn ($sub) => $sub
+                    ->where('name', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%")
+                    ->orWhere('phone', 'like', "%{$q}%")))
+                ->orderBy('name')
+                ->limit($limit)
+                ->get(['id', 'name', 'email', 'phone', 'segment'])
+                ->map(fn ($c) => [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'email' => $c->email,
+                    'phone' => $c->phone,
+                    'segment' => $c->segment,
+                    'href' => route('customers.history', $c->id),
+                ])
+                ->all();
         }
 
         return response()->json([

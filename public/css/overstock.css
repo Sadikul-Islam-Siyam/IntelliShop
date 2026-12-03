@@ -1,4 +1,4 @@
-/* Slow-Moving & Overstock Alerts Stylesheet (Sub-Features #50 & #51) */
+/* Slow-Moving & Overstock Alerts Stylesheet — Clean Light Theme */
 * {
     box-sizing: border-box;
     margin: 0;
@@ -7,39 +7,39 @@
 
 body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: #0f172a;
-    color: #f8fafc;
+    background: #f1f5f9;
+    color: #0f172a;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
 }
 
 .main-container {
-    max-width: 1280px;
+    max-width: 1440px;
     width: 100%;
-    margin: 2rem auto;
-    padding: 0 2rem;
+    margin: 1.5rem auto;
+    padding: 0 1.5rem;
     flex: 1;
 }
 
 .page-header {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     gap: 1rem;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
     flex-wrap: wrap;
 }
 
 .page-title {
-    font-size: 1.5rem;
+    font-size: 1.35rem;
     font-weight: 700;
-    color: #f8fafc;
+    color: #0f172a;
 }
 
 .page-subtitle {
-    color: #94a3b8;
-    font-size: 0.875rem;
+    color: #64748b;
+    font-size: 0.85rem;
     margin-top: 0.25rem;
 }
 
@@ -47,37 +47,40 @@ body {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 1rem;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
 }
 
 .summary-card {
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid #2563eb;
     border-radius: 0.75rem;
-    padding: 1.1rem 1.25rem;
+    padding: 1rem 1.2rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 
 .summary-label {
-    color: #94a3b8;
-    font-size: 0.75rem;
-    font-weight: 600;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
 
 .summary-value {
-    color: #f8fafc;
-    font-size: 1.45rem;
-    font-weight: 700;
-    margin-top: 0.35rem;
+    color: #0f172a;
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin-top: 0.3rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .summary-value-danger {
-    color: #f87171;
+    color: #dc2626;
 }
 
 .summary-value-warning {
-    color: #fbbf24;
+    color: #d97706;
 }
 
 .summary-subtext {
@@ -87,62 +90,66 @@ body {
 }
 
 .filter-bar {
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 0.75rem;
-    padding: 1rem 1.25rem;
-    margin-bottom: 1.5rem;
+    padding: 0.9rem 1.15rem;
+    margin-bottom: 1.25rem;
     display: flex;
     gap: 0.85rem;
     align-items: center;
     flex-wrap: wrap;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .filter-select {
-    background: #0f172a;
-    border: 1px solid #334155;
-    color: #f8fafc;
-    padding: 0.55rem 0.85rem;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    padding: 0.48rem 0.8rem;
     border-radius: 0.5rem;
-    font-size: 0.875rem;
+    font-size: 0.85rem;
 }
 
 .btn {
-    padding: 0.55rem 1rem;
+    padding: 0.5rem 0.95rem;
     border-radius: 0.5rem;
     font-weight: 600;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     text-decoration: none;
     cursor: pointer;
-    border: none;
+    border: 1px solid transparent;
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
 }
 
 .btn-primary {
-    background: #3b82f6;
+    background: #2563eb;
     color: #ffffff;
 }
 
 .btn-primary:hover {
-    background: #2563eb;
+    background: #1d4ed8;
 }
 
 .btn-secondary {
-    background: #334155;
-    color: #e2e8f0;
+    background: #ffffff;
+    border-color: #cbd5e1;
+    color: #334155;
 }
 
 .btn-secondary:hover {
-    background: #475569;
+    background: #f8fafc;
+    border-color: #94a3b8;
 }
 
 .card {
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-radius: 0.75rem;
     overflow-x: auto;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 
 table {
@@ -152,34 +159,34 @@ table {
 }
 
 th, td {
-    padding: 0.9rem 1.1rem;
-    border-bottom: 1px solid #334155;
-    font-size: 0.875rem;
+    padding: 0.72rem 1rem;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 0.84rem;
     vertical-align: middle;
 }
 
 th {
-    background: rgba(15, 23, 42, 0.55);
-    color: #94a3b8;
-    font-weight: 600;
-    font-size: 0.75rem;
+    background: #f8fafc;
+    color: #64748b;
+    font-weight: 700;
+    font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
 
 tr:hover td {
-    background: rgba(255, 255, 255, 0.02);
+    background: #f8fafc;
 }
 
 .sku-code {
-    color: #93c5fd;
-    font-family: monospace;
-    font-size: 0.8rem;
+    color: #64748b;
+    font-family: var(--is-mono, monospace);
+    font-size: 0.76rem;
 }
 
 .product-title {
     font-weight: 600;
-    color: #f8fafc;
+    color: #0f172a;
 }
 
 .badge {
@@ -192,36 +199,36 @@ tr:hover td {
 }
 
 .badge-danger {
-    background: rgba(239, 68, 68, 0.15);
-    color: #f87171;
-    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
 }
 
 .badge-warning {
-    background: rgba(245, 158, 11, 0.15);
-    color: #fbbf24;
-    border: 1px solid rgba(245, 158, 11, 0.35);
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fde68a;
 }
 
 .badge-healthy {
-    background: rgba(16, 185, 129, 0.15);
-    color: #34d399;
-    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
 }
 
 .text-muted {
-    color: #94a3b8;
+    color: #475569;
     font-size: 0.8rem;
+    font-weight: 600;
 }
 
 .text-surplus {
-    color: #f87171;
+    color: #dc2626;
     font-weight: 700;
 }
 
 .empty-state {
     text-align: center;
     padding: 2.5rem;
-    color: #94a3b8;
+    color: #64748b;
 }
-

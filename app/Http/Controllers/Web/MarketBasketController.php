@@ -19,9 +19,10 @@ class MarketBasketController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $products = Product::query()->where('status', 'active')->orderBy('name')->get();
-        $selectedProductId = $request->filled('product_id') ? (int) $request->input('product_id') : ($products->first()?->id ?? null);
-        $selectedProduct = $selectedProductId ? Product::find($selectedProductId) : null;
+        $selectedProduct = $request->filled('product_id')
+            ? Product::query()->where('status', 'active')->find((int) $request->input('product_id'))
+            : Product::query()->where('status', 'active')->orderBy('name')->first();
+        $selectedProductId = $selectedProduct?->id;
 
         $rules = MarketBasketRule::query()
             ->with(['antecedent:id,name,sku,selling_price', 'consequent:id,name,sku,selling_price'])
@@ -39,7 +40,6 @@ class MarketBasketController extends Controller
 
         return view('market_basket.index', [
             'user' => $user,
-            'products' => $products,
             'selectedProduct' => $selectedProduct,
             'rules' => $rules,
             'crossSellWidgetRules' => $crossSellWidgetRules,

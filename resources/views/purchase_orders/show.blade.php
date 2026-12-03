@@ -117,15 +117,20 @@
                         @csrf
                         <div class="po-item-add-grid">
                             <div class="po-field">
-                                <label for="add_product_id" class="po-label">Product *</label>
-                                <select id="add_product_id" name="product_id" class="po-select" required>
-                                    <option value="">Select product...</option>
-                                    @foreach($catalogOptions as $opt)
-                                        <option value="{{ $opt['id'] }}">
-                                            {{ $opt['contracted'] ? '★ ' : '' }}{{ $opt['name'] }} ({{ $opt['sku'] }}) — ৳{{ number_format($opt['supply_price'], 2) }}@if($opt['contracted']) · MOQ {{ $opt['min_order_qty'] }} · ×{{ $opt['order_multiple'] }}@endif
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <label for="add_product_search" class="po-label">Product *</label>
+                                <div class="is-combobox" data-combobox="products" data-supplier-id="{{ $po->supplier_id }}">
+                                    <input type="hidden" id="add_product_id" name="product_id" value="" required>
+                                    <input
+                                        type="text"
+                                        id="add_product_search"
+                                        class="is-combobox-input"
+                                        placeholder="Search product by name, SKU, or barcode..."
+                                        autocomplete="off"
+                                        required
+                                    >
+                                    <span class="is-combobox-caret">&#9662;</span>
+                                    <div class="is-combobox-menu"></div>
+                                </div>
                             </div>
 
                             <div class="po-field">
@@ -327,6 +332,12 @@
                         currentSuggested = null;
                     }
                 }
+
+                prodSelect?.addEventListener('combobox:select', function (e) {
+                    if (e.detail && e.detail.id) {
+                        byId[String(e.detail.id)] = e.detail;
+                    }
+                });
 
                 prodSelect?.addEventListener('change', function () {
                     const opt = byId[this.value];

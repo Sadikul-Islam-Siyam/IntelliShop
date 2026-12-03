@@ -1021,6 +1021,152 @@
     }
 
     /* ------------------------------------------------------------------
+     * 8.5. Reusable Async Searchable Combobox ([data-combobox])
+     * ------------------------------------------------------------------ */
+    function initAsyncComboboxes(root = document) {
+        const routes = window.IntelliShopRoutes || {};
+        if (!routes.quickSearch) return;
+
+        root.querySelectorAll('[data-combobox]').forEach((wrap) => {
+            if (wrap.dataset.isBound === '1') return;
+            wrap.dataset.isBound = '1';
+
+            const type = wrap.getAttribute('data-combobox'); // 'customers' | 'products'
+            const autosubmit = wrap.getAttribute('data-autosubmit') === '1';
+            const supplierId = wrap.getAttribute('data-supplier-id') || '';
+            const input = wrap.querySelector('.is-combobox-input');
+            const hidden = wrap.querySelector('input[type="hidden"]');
+            const menu = wrap.querySelector('.is-combobox-menu');
+            if (!input || !hidden || !menu) return;
+
+            let controller = null;
+            let items = [];
+            let activeIdx = -1;
+
+            const closeMenu = () => {
+                menu.classList.remove('is-open');
+                activeIdx = -1;
+            };
+
+            const selectItem = (item) => {
+                hidden.value = String(item.id);
+                if (type === 'customers') {
+                    input.value = `${item.name}${item.email ? ' (' + item.email + ')' : ''}`;
+                } else {
+                    input.value = `${item.name}${item.sku ? ' (' + item.sku + ')' : ''}`;
+                }
+                closeMenu();
+
+                // Dispatch custom detail + standard change event so dependent forms (e.g. PO terms) react
+                hidden.dispatchEvent(new CustomEvent('combobox:select', { bubbles: true, detail: item }));
+                hidden.dispatchEvent(new Event('change', { bubbles: true }));
+
+                if (autosubmit) {
+                    const form = wrap.closest('form');
+                    if (form) {
+                        if (form.hasAttribute('data-async-form')) {
+                            form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+                        } else {
+                            form.submit();
+                        }
+                    }
+                }
+            };
+
+            const renderMenu = () => {
+                if (!items.length) {
+                    menu.innerHTML = `<div class="is-combobox-empty">No matching ${escapeHtml(type)} found.</div>`;
+                    menu.classList.add('is-open');
+                    return;
+                }
+                menu.innerHTML = items.map((item, idx) => {
+                    if (type === 'customers') {
+                        const sub = item.email || item.phone || `ID #${item.id}`;
+                        return `
+                            <button type="button" class="is-combobox-option ${idx === activeIdx ? 'is-active' : ''}" data-cb-idx="${idx}">
+                                <span><strong>${escapeHtml(item.name)}</strong></span>
+                                <span class="is-combobox-opt-sub">${escapeHtml(sub)}</span>
+                            </button>
+                        `;
+                    }
+                    const star = item.contracted ? '★ ' : '';
+                    const price = item.supply_price !== undefined ? formatBdt(item.supply_price) : formatBdt(item.selling_price);
+                    return `
+                        <button type="button" class="is-combobox-option ${idx === activeIdx ? 'is-active' : ''}" data-cb-idx="${idx}">
+                            <span>${star}<strong>${escapeHtml(item.name)}</strong> <span class="is-combobox-opt-sub">${escapeHtml(item.sku || '')}</span></span>
+                            <span class="is-combobox-opt-sub">${price}</span>
+                        </button>
+                    `;
+                }).join('');
+                menu.classList.add('is-open');
+            };
+
+            const fetchItems = async (q) => {
+                if (controller) controller.abort();
+                controller = new AbortController();
+                const url = new URL(routes.quickSearch, window.location.origin);
+                url.searchParams.set('type', type);
+                if (q) url.searchParams.set('q', q);
+                if (supplierId) url.searchParams.set('supplier_id', supplierId);
+
+                try {
+                    const res = await fetch(url.toString(), {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin',
+                        signal: controller.signal,
+                    });
+                    if (!res.ok) return;
+                    const json = await res.json();
+                    items = (json.data && json.data[type]) ? json.data[type] : [];
+                    activeIdx = items.length ? 0 : -1;
+                    renderMenu();
+                } catch (err) {
+                    if (err.name !== 'AbortError') closeMenu();
+                }
+            };
+
+            const debouncedFetch = debounce(() => fetchItems(input.value.trim()), 180);
+
+            input.addEventListener('focus', () => {
+                input.select();
+                fetchItems('');
+            });
+            input.addEventListener('input', debouncedFetch);
+            input.addEventListener('keydown', (e) => {
+                if (!menu.classList.contains('is-open')) return;
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    activeIdx = Math.min(items.length - 1, activeIdx + 1);
+                    renderMenu();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    activeIdx = Math.max(0, activeIdx - 1);
+                    renderMenu();
+                } else if (e.key === 'Enter') {
+                    if (activeIdx >= 0 && items[activeIdx]) {
+                        e.preventDefault();
+                        selectItem(items[activeIdx]);
+                    }
+                } else if (e.key === 'Escape') {
+                    closeMenu();
+                }
+            });
+
+            menu.addEventListener('mousedown', (e) => {
+                const btn = e.target.closest('[data-cb-idx]');
+                if (!btn) return;
+                e.preventDefault();
+                const idx = Number(btn.getAttribute('data-cb-idx'));
+                if (items[idx]) selectItem(items[idx]);
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!wrap.contains(e.target)) closeMenu();
+            });
+        });
+    }
+
+    /* ------------------------------------------------------------------
      * 9. Boot
      * ------------------------------------------------------------------ */
     document.addEventListener('DOMContentLoaded', () => {
@@ -1033,6 +1179,7 @@
         initPopstate();
         initProductDrawer();
         initSpotlight();
+        initAsyncComboboxes();
     });
 
     window.IntelliShopUX = {

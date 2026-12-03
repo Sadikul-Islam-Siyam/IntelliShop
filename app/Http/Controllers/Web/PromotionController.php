@@ -28,6 +28,8 @@ class PromotionController extends Controller
 
     public function send(Request $request)
     {
+        @set_time_limit(120);
+
         $arguments = [];
         if ($request->filled('customer_id')) {
             $customer = Customer::findOrFail($request->input('customer_id'));

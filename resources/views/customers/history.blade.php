@@ -31,14 +31,20 @@
 
         <div class="history-toolbar">
             <form method="GET" action="{{ route('customers.history.index') }}" class="d-flex align-items-center gap-2 flex-wrap">
-                <label for="customer_id" class="small fw-bold text-uppercase text-muted">Customer:</label>
-                <select name="customer_id" id="customer_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                    @foreach($customers as $c)
-                        <option value="{{ $c->id }}" @selected($customer && $c->id === $customer->id)>
-                            {{ $c->name }} ({{ $c->email ?: $c->phone ?: 'ID #' . $c->id }})
-                        </option>
-                    @endforeach
-                </select>
+                <label for="customer_search" class="small fw-bold text-uppercase text-muted">Customer:</label>
+                <div class="is-combobox" data-combobox="customers" data-autosubmit="1" style="width:280px;">
+                    <input type="hidden" name="customer_id" id="customer_id" value="{{ $customer?->id ?? '' }}">
+                    <input
+                        type="text"
+                        id="customer_search"
+                        class="is-combobox-input"
+                        value="{{ $customer ? ($customer->name . ($customer->email ? ' (' . $customer->email . ')' : '')) : '' }}"
+                        placeholder="Search customer by name, email, or phone..."
+                        autocomplete="off"
+                    >
+                    <span class="is-combobox-caret">&#9662;</span>
+                    <div class="is-combobox-menu"></div>
+                </div>
             </form>
 
             @if($customer)

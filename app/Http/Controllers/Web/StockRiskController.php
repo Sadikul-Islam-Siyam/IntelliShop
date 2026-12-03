@@ -78,7 +78,6 @@ class StockRiskController extends Controller
             END ASC
         ")->orderBy('predicted_stockout_date', 'asc')->get();
 
-        $products = Product::query()->where('status', 'active')->orderBy('name')->get();
         $branch = Branch::query()->find($selectedBranchId);
 
         return view('stock_risk.index', [
@@ -88,7 +87,6 @@ class StockRiskController extends Controller
             'selectedBranchId' => $selectedBranchId,
             'selectedRisk' => $selectedRisk,
             'predictions' => $predictions,
-            'products' => $products,
             'horizonDays' => $horizonDays,
         ]);
     }
