@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
-use App\Models\Sale;
+use App\Services\CustomerService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class CustomerHistoryController extends Controller
 {
+    public function __construct(
+        protected CustomerService $customerService
+    ) {}
+
     /**
      * GET /history
      * Customer Purchase History workspace with customer selector.
@@ -46,21 +50,21 @@ class CustomerHistoryController extends Controller
 
     protected function renderHistoryView(Request $request, Customer $customer): View
     {
-        $sales = Sale::query()
-            ->with(['items.product', 'branch', 'cashier'])
-            ->where('customer_id', $customer->id)
-            ->orderByDesc('sale_date')
-            ->orderByDesc('id')
-            ->get();
+        $history = $this->customerService->purchaseHistory(
+            $customer,
+            $request->only(['status', 'branch_id']),
+            $request->user(),
+            $request->ip(),
+            false
+        );
 
         return view('customers.history', [
             'user' => $request->user(),
             'customer' => $customer,
-            'sales' => $sales,
-            'totalOrders' => $sales->count(),
-            'totalSpent' => round((float) $sales->sum('total_amount'), 2),
-            'totalItems' => (int) $sales->sum(fn (Sale $s) => $s->items->sum('quantity')),
+            'sales' => $history['sales'],
+            'totalOrders' => $history['summary']['total_orders'],
+            'totalSpent' => $history['summary']['all_orders_spent'],
+            'totalItems' => $history['summary']['all_orders_items'],
         ]);
     }
 }
-
