@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Services\AuditLogger;
+use App\Services\RecommendationReviewService;
 use App\Services\ReorderCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,11 +13,12 @@ use Illuminate\Http\Request;
 class ReorderController extends Controller
 {
     public function __construct(
-        protected ReorderCalculator $reorderCalculator
+        protected ReorderCalculator $reorderCalculator,
+        protected RecommendationReviewService $reviewService
     ) {}
 
     /**
-     * GET /api/v1/reorder
+     * GET /api/intellishop/reorder
      * Retrieve dynamic replenishment & safety stock calculations for a branch.
      */
     public function index(Request $request): JsonResponse
@@ -52,7 +54,7 @@ class ReorderController extends Controller
     }
 
     /**
-     * POST /api/v1/reorder/calculate
+     * POST /api/intellishop/reorder/calculate
      * Calculate safety stock (SS), reorder point (ROP), target stock, and constrained reorder quantity.
      */
     public function calculate(Request $request): JsonResponse
@@ -123,6 +125,29 @@ class ReorderController extends Controller
 
         return response()->json([
             'data' => $result,
+        ], 201);
+    }
+
+    /**
+     * POST /api/intellishop/reorder/approve
+     * Approve a recommended replenishment order and draft a Purchase Order.
+     */
+    public function approve(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'product_id' => 'required|integer|exists:products,id',
+            'branch_id' => 'required|integer|exists:branches,id',
+            'supplier_id' => 'nullable|integer|exists:suppliers,id',
+            'quantity' => 'required|integer|min:1',
+            'unit_price' => 'nullable|numeric|min:0',
+        ]);
+
+        $result = $this->reviewService->approveDirectReorder($validated, $request->user(), $request->ip());
+
+        return response()->json([
+            'message' => $result['message'],
+            'purchase_order_id' => $result['purchase_order']->id,
+            'data' => $result['purchase_order'],
         ], 201);
     }
 }

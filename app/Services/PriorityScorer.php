@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Contracts\SettingsService;
-use App\Models\AiRecommendation;
 use Illuminate\Support\Collection;
 
 /**

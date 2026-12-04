@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\AiRecommendation;
 use App\Models\Branch;
 use App\Services\PriorityScorer;
 use App\Services\RecommendationEngine;
+use App\Services\RecommendationReviewService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -15,7 +15,8 @@ class RecommendationController extends Controller
 {
     public function __construct(
         protected RecommendationEngine $recommendationEngine,
-        protected PriorityScorer $priorityScorer
+        protected PriorityScorer $priorityScorer,
+        protected RecommendationReviewService $reviewService
     ) {}
 
     public function index(Request $request): View
@@ -24,20 +25,12 @@ class RecommendationController extends Controller
         $branches = Branch::query()->where('status', 'active')->orderBy('name')->get();
         $selectedBranchId = $request->filled('branch_id') ? (int) $request->input('branch_id') : $user?->branch_id;
 
-        $query = AiRecommendation::query()
-            ->with(['product:id,name,sku,selling_price,cost_price', 'reviewer:id,name'])
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')), fn ($q) => $q->where('status', 'open'))
-            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->input('type')))
-            ->when($request->filled('priority'), fn ($q) => $q->where('priority', strtolower((string) $request->input('priority'))));
-
-        $recommendations = $this->priorityScorer->rankQueue($query->get());
-
-        if ($selectedBranchId !== null) {
-            $recommendations = $recommendations->filter(function (AiRecommendation $r) use ($selectedBranchId) {
-                $f = is_array($r->factors) ? $r->factors : [];
-                return !isset($f['branch_id']) || (int) $f['branch_id'] === $selectedBranchId;
-            })->values();
-        }
+        $recommendations = $this->reviewService->listRankedQueue([
+            'status' => $request->input('status'),
+            'type' => $request->input('type'),
+            'priority' => $request->input('priority'),
+            'branch_id' => $selectedBranchId,
+        ]);
 
         return view('recommendations.index', [
             'user' => $user,
@@ -59,11 +52,20 @@ class RecommendationController extends Controller
 
     public function review(Request $request, int $id): RedirectResponse
     {
-        $reviewController = app(\App\Http\Controllers\Api\V1\RecommendationReviewController::class);
-        $response = $reviewController->review($request, $id);
-        $data = $response->getData(true);
-        $msg = $data['message'] ?? 'Recommendation review completed.';
+        $validated = $request->validate([
+            'action' => 'required|string|in:approve,approved,modify,modified,reject,rejected',
+            'notes' => 'nullable|string|max:500',
+            'reason' => 'nullable|string|max:500',
+            'quantity' => 'nullable|integer|min:0',
+            'modified_quantity' => 'nullable|integer|min:0',
+            'discount_pct' => 'nullable|numeric|min:1|max:90',
+            'supplier_id' => 'nullable|integer|exists:suppliers,id',
+            'branch_id' => 'nullable|integer|exists:branches,id',
+            'unit_price' => 'nullable|numeric|min:0',
+        ]);
 
-        return redirect()->back()->with('success', $msg);
+        $result = $this->reviewService->review($id, $validated, $request->user(), $request->ip());
+
+        return redirect()->back()->with('success', $result['message'] ?? 'Recommendation review completed.');
     }
 }
