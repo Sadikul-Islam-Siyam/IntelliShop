@@ -7,24 +7,24 @@ use App\Http\Requests\Branches\StoreBranchRequest;
 use App\Http\Requests\Branches\UpdateBranchRequest;
 use App\Http\Resources\BranchResource;
 use App\Models\Branch;
-use App\Services\AuditLogger;
+use App\Services\BranchService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class BranchController extends Controller
 {
+    public function __construct(
+        protected BranchService $branchService
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
-        $query = Branch::query()->with('manager:id,name,email')->orderBy('name');
-        if (!$request->user()->isSuperAdmin()) {
-            $query->whereKey($request->user()->branch_id);
-        }
-        if ($search = trim((string) $request->query('search', ''))) {
-            $query->where('name', 'like', "%{$search}%");
-        }
-
-        $branches = $query->paginate(min(max((int) $request->query('per_page', 20), 1), 100));
+        $branches = $this->branchService->paginate(
+            $request->user(),
+            $request->only(['search', 'status']),
+            (int) $request->query('per_page', 20)
+        );
 
         return response()->json([
             'data' => BranchResource::collection($branches->items()),
@@ -39,38 +39,29 @@ class BranchController extends Controller
 
     public function store(StoreBranchRequest $request): JsonResponse
     {
-        $branch = Branch::create($request->validated());
-        AuditLogger::log($request->user()->id, 'branches.create', 'branches', $branch->id, $branch->only(['name', 'manager_id']));
+        $branch = $this->branchService->create($request->validated(), $request->user()->id);
 
-        return response()->json(['data' => new BranchResource($branch->load('manager:id,name,email'))], Response::HTTP_CREATED);
+        return response()->json(['data' => new BranchResource($branch)], Response::HTTP_CREATED);
     }
 
     public function show(Request $request, Branch $branch): JsonResponse
     {
-        $this->authorizeBranch($request, $branch);
+        $this->branchService->authorizeView($request->user(), $branch);
 
         return response()->json(['data' => new BranchResource($branch->load('manager:id,name,email'))]);
     }
 
     public function update(UpdateBranchRequest $request, Branch $branch): JsonResponse
     {
-        $branch->fill($request->validated())->save();
-        AuditLogger::log($request->user()->id, 'branches.update', 'branches', $branch->id, $request->validated());
+        $updated = $this->branchService->update($branch, $request->validated(), $request->user()->id);
 
-        return response()->json(['data' => new BranchResource($branch->load('manager:id,name,email'))]);
+        return response()->json(['data' => new BranchResource($updated)]);
     }
 
     public function destroy(Request $request, Branch $branch): JsonResponse
     {
-        abort_unless($request->user()->isSuperAdmin(), Response::HTTP_FORBIDDEN);
-        $branch->update(['status' => 'inactive']);
-        AuditLogger::log($request->user()->id, 'branches.deactivate', 'branches', $branch->id, ['status' => 'inactive']);
+        $deactivated = $this->branchService->deactivate($branch, $request->user());
 
-        return response()->json(['data' => new BranchResource($branch)], Response::HTTP_OK);
-    }
-
-    private function authorizeBranch(Request $request, Branch $branch): void
-    {
-        abort_unless($request->user()->isSuperAdmin() || (int) $request->user()->branch_id === (int) $branch->id, Response::HTTP_FORBIDDEN);
+        return response()->json(['data' => new BranchResource($deactivated)], Response::HTTP_OK);
     }
 }
