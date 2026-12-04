@@ -16,7 +16,7 @@ class ProductSubstitutionController extends Controller
 
     /**
      * Get top cosine-similarity product substitutes for a target product.
-     * Endpoint: GET /api/v1/pos/substitutes/{product}
+     * Endpoint: GET /api/intellishop/pos/substitutes/{product}
      */
     public function show(Request $request, Product $product): JsonResponse
     {

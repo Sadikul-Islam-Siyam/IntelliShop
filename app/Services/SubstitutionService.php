@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Contracts\SettingsService;
 use App\Models\Inventory;
 use App\Models\Product;
-use Illuminate\Support\Collection;
 
 class SubstitutionService
 {
