@@ -18,8 +18,8 @@ class AuthController extends Controller
     ) {}
 
     /**
-     * Authenticate user session.
-     * Endpoint: POST /api/v1/auth/login
+     * Authenticate user and issue a stateless Sanctum Bearer token.
+     * Endpoint: POST /api/intellishop/auth/login
      */
     public function login(LoginRequest $request): JsonResponse
     {
@@ -32,8 +32,13 @@ class AuthController extends Controller
             $request
         );
 
+        $deviceName = (string) ($request->input('device_name') ?: $request->userAgent() ?: 'api-client');
+        $token = $this->authService->issueApiToken($result['user'], $deviceName);
+
         return response()->json([
             'data' => [
+                'token' => $token,
+                'token_type' => 'Bearer',
                 'user' => new UserResource($result['user']),
                 'role' => $result['role'],
                 'permissions' => $result['permissions'],
@@ -43,8 +48,8 @@ class AuthController extends Controller
     }
 
     /**
-     * Terminate current authenticated session.
-     * Endpoint: POST /api/v1/auth/logout
+     * Terminate current authenticated session and/or revoke active Sanctum Bearer token.
+     * Endpoint: POST /api/intellishop/auth/logout
      */
     public function logout(Request $request): JsonResponse
     {
@@ -59,7 +64,7 @@ class AuthController extends Controller
 
     /**
      * Get profile of currently authenticated user.
-     * Endpoint: GET /api/v1/auth/me
+     * Endpoint: GET /api/intellishop/auth/me
      */
     public function me(Request $request): JsonResponse
     {
@@ -87,22 +92,76 @@ class AuthController extends Controller
     }
 
     /**
-     * Register a new user account.
-     * Endpoint: POST /api/v1/auth/register
+     * Register a new user account and issue a Sanctum Bearer token.
+     * Endpoint: POST /api/intellishop/auth/register
      */
     public function register(RegisterRequest $request): JsonResponse
     {
+        $actor = $request->user('sanctum');
+        $data = $request->validated();
+
+        // Prevent privilege escalation on public self-registration:
+        // only an authenticated Administrator may assign role_id or branch_id.
+        if (!$actor || !$actor->isAdmin()) {
+            unset($data['role_id'], $data['branch_id'], $data['status']);
+        }
+
         $user = $this->authService->register(
-            $request->validated(),
-            $request->user()?->id
+            $data,
+            $actor?->id
         );
+
+        $deviceName = (string) ($request->input('device_name') ?: 'api-client');
+        $token = $this->authService->issueApiToken($user, $deviceName);
 
         return response()->json([
             'data' => [
+                'token' => $token,
+                'token_type' => 'Bearer',
                 'user' => new UserResource($user),
                 'role' => $user->role?->name,
                 'permissions' => $user->getPermissions(),
             ],
         ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * List active Sanctum personal access tokens for the authenticated user.
+     * Endpoint: GET /api/intellishop/auth/tokens
+     */
+    public function tokens(Request $request): JsonResponse
+    {
+        $tokens = $request->user()->tokens()
+            ->latest('id')
+            ->get(['id', 'name', 'abilities', 'last_used_at', 'expires_at', 'created_at']);
+
+        return response()->json([
+            'data' => $tokens,
+        ], Response::HTTP_OK);
+    }
+
+    /**
+     * Revoke a specific Sanctum personal access token belonging to the authenticated user.
+     * Endpoint: DELETE /api/intellishop/auth/tokens/{tokenId}
+     */
+    public function revokeToken(Request $request, int $tokenId): JsonResponse
+    {
+        $deleted = $request->user()->tokens()->whereKey($tokenId)->delete();
+
+        if ($deleted === 0) {
+            return response()->json([
+                'error' => [
+                    'code' => 'NOT_FOUND',
+                    'message' => 'Token not found.',
+                ],
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        return response()->json([
+            'data' => [
+                'message' => 'Token revoked successfully.',
+                'id' => $tokenId,
+            ],
+        ], Response::HTTP_OK);
     }
 }

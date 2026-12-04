@@ -59,7 +59,7 @@ class RbacSeparationOfDutiesTest extends TestCase
 
         // Intelligence drawer reflects can_approve_po = false for both
         $this->actingAs($inventoryManager)
-            ->getJson("/api/v1/products/{$product->id}/intelligence")
+            ->getJson("/api/intellishop/products/{$product->id}/intelligence")
             ->assertOk()
             ->assertJsonPath('data.can_approve_po', false);
 
@@ -77,8 +77,8 @@ class RbacSeparationOfDutiesTest extends TestCase
         $salesEmployee = $this->createUserWithRole('sales-employee', $branch->id);
 
         $this->actingAs($cashier)->get('/promotions')->assertStatus(403);
-        $this->actingAs($cashier)->getJson('/api/v1/promotions')->assertStatus(403);
-        $this->actingAs($cashier)->postJson('/api/v1/promotions/send', [])->assertStatus(403);
+        $this->actingAs($cashier)->getJson('/api/intellishop/promotions')->assertStatus(403);
+        $this->actingAs($cashier)->postJson('/api/intellishop/promotions/send', [])->assertStatus(403);
 
         // Sales Employee retains access to Promotions
         $this->actingAs($salesEmployee)->get('/promotions')->assertOk();
