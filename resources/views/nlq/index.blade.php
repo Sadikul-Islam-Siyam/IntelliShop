@@ -644,7 +644,7 @@
                 const typing = appendTyping();
 
                 try {
-                    const res = await fetch('{{ route('nlq.chat') }}', {
+                    const res = await fetch('{{ route('api.intellishop.nlq.chat') }}', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',

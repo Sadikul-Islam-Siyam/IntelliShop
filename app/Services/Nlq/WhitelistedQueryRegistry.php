@@ -2,17 +2,6 @@
 
 namespace App\Services\Nlq;
 
-use App\Models\Branch;
-use App\Models\CycleCount;
-use App\Models\Inventory;
-use App\Models\MarkdownRecommendation;
-use App\Models\MarketBasketRule;
-use App\Models\Product;
-use App\Models\ProductSupplier;
-use App\Models\Sale;
-use App\Models\SaleItem;
-use App\Models\SalesAnomaly;
-use App\Models\StockPrediction;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
