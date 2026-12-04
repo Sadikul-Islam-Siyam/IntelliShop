@@ -37,7 +37,11 @@ services:
         mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache bootstrap/cache
         chmod -R 777 storage bootstrap/cache 2>/dev/null || true
         rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
-        if [ ! -f vendor/autoload.php ]; then composer install --no-interaction --prefer-dist; fi
+        LOCK_HASH=$$(sha256sum composer.lock | awk '{print $$1}')
+        if [ ! -f vendor/autoload.php ] || [ ! -f vendor/.composer.lock.sha256 ] || [ "$$(cat vendor/.composer.lock.sha256)" != "$$LOCK_HASH" ]; then
+          composer install --no-interaction --prefer-dist
+          echo "$$LOCK_HASH" > vendor/.composer.lock.sha256
+        fi
         if ! grep -q '^APP_KEY=base64:' .env; then php artisan key:generate --force; fi
         php artisan storage:link --quiet 2>/dev/null || true
         echo "Waiting for MySQL database connection..."
@@ -50,7 +54,8 @@ services:
         php artisan intellishop:import-local-dataset
         echo ""
         echo "=========================================================="
-        echo "  🛒  IntelliShop running on: http://localhost:8000"
+        echo "  🛒  IntelliShop running on:  http://localhost:8000"
+        echo "  🔌  REST API (Sanctum):      http://localhost:8000/api/intellishop"
         echo "  📊  Analytics API running on: http://localhost:8001/health"
         echo "  🗄️  phpMyAdmin running on:    http://localhost:8085"
         echo "=========================================================="
