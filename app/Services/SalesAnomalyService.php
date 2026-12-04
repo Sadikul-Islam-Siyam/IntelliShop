@@ -3,10 +3,11 @@
 namespace App\Services;
 
 use App\Contracts\SettingsService;
-use App\Models\Product;
+use App\Models\AiRecommendation;
 use App\Models\SaleItem;
 use App\Models\SalesAnomaly;
 use Carbon\Carbon;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -201,6 +202,90 @@ class SalesAnomalyService
             'has_active_discount' => !empty($discounts),
             'recent_promotions_sent' => $promotionsCount,
             'signal_notice' => 'Alert is a statistical screening signal, not proof of error or fraud.',
+        ];
+    }
+
+    /**
+     * Paginate flagged anomalies with contextual operational metadata.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginate(array $filters = [], int $perPage = 25): LengthAwarePaginator
+    {
+        $query = SalesAnomaly::query()
+            ->with(['product:id,name,sku,category_id', 'branch:id,name']);
+
+        if (!empty($filters['status'])) {
+            $query->where('status', (string) $filters['status']);
+        }
+        if (!empty($filters['branch_id'])) {
+            $query->where('branch_id', (int) $filters['branch_id']);
+        }
+        if (!empty($filters['product_id'])) {
+            $query->where('product_id', (int) $filters['product_id']);
+        }
+
+        $paginated = $query->latest('detected_date')->paginate(min(max($perPage, 1), 100));
+        $paginated->getCollection()->transform(function (SalesAnomaly $anomaly) {
+            $anomaly->setAttribute('context', $this->buildContextForAnomaly($anomaly));
+            return $anomaly;
+        });
+
+        return $paginated;
+    }
+
+    /**
+     * Review an anomaly (acknowledge / explain / dismiss), sync linked recommendation, and log audit entry (#54).
+     *
+     * @return array{status: string, anomaly: SalesAnomaly, context: array<string, mixed>}
+     */
+    public function review(
+        SalesAnomaly $anomaly,
+        string $action,
+        ?string $notes = null,
+        ?int $userId = null,
+        ?string $ip = null
+    ): array {
+        $normalizedAction = match (strtolower($action)) {
+            'acknowledge', 'acknowledged' => 'acknowledged',
+            'explain', 'explained' => 'explained',
+            'dismiss', 'dismissed' => 'dismissed',
+        };
+
+        $resolvedNotes = $notes ?? $anomaly->notes;
+
+        $anomaly->update([
+            'status' => $normalizedAction,
+            'notes' => $resolvedNotes,
+        ]);
+
+        AiRecommendation::query()
+            ->where('type', 'anomaly')
+            ->where('related_entity_id', $anomaly->id)
+            ->update([
+                'status' => $normalizedAction,
+                'reviewed_by' => $userId,
+            ]);
+
+        $context = $this->buildContextForAnomaly($anomaly);
+
+        AuditLogger::log(
+            $userId,
+            'anomaly.review',
+            'sales_anomalies',
+            $anomaly->id,
+            [
+                'action' => $normalizedAction,
+                'notes' => $resolvedNotes,
+                'detected_date' => $anomaly->detected_date?->format('Y-m-d'),
+            ],
+            $ip
+        );
+
+        return [
+            'status' => $normalizedAction,
+            'anomaly' => $anomaly->fresh(['product:id,name,sku,category_id', 'branch:id,name']),
+            'context' => $context,
         ];
     }
 

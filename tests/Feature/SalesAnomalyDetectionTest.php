@@ -134,7 +134,7 @@ class SalesAnomalyDetectionTest extends TestCase
         ]);
 
         // Review action: explain
-        $res = $this->postJson("/api/v1/anomalies/{$anomaly->id}/review", [
+        $res = $this->postJson("/api/intellishop/anomalies/{$anomaly->id}/review", [
             'action' => 'explained',
             'notes' => 'Local sports team purchased in bulk for weekend tournament.',
         ]);
@@ -153,13 +153,13 @@ class SalesAnomalyDetectionTest extends TestCase
     {
         $this->actingAs($this->analyst);
 
-        $res = $this->postJson('/api/v1/anomalies/run', [
+        $res = $this->postJson('/api/intellishop/anomalies/run', [
             'branch_id' => $this->branch->id,
         ]);
         $res->assertStatus(200);
         $res->assertJsonStructure(['message', 'count', 'data']);
 
-        $listRes = $this->getJson('/api/v1/anomalies');
+        $listRes = $this->getJson('/api/intellishop/anomalies');
         $listRes->assertStatus(200);
     }
 }
