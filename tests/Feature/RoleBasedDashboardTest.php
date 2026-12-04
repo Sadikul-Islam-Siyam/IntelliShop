@@ -48,7 +48,7 @@ class RoleBasedDashboardTest extends TestCase
         $this->actingAs($cashier);
 
         // Allowed to view cashier dashboard
-        $response = $this->getJson('/api/v1/dashboard/cashier');
+        $response = $this->getJson('/api/intellishop/dashboard/cashier');
         $response->assertStatus(200);
         $response->assertJsonPath('data.role_slug', 'cashier');
         $response->assertJsonPath('data.branch.id', $this->branch1->id);
@@ -64,11 +64,11 @@ class RoleBasedDashboardTest extends TestCase
         ]);
 
         // Denied from viewing admin dashboard
-        $forbiddenResponse = $this->getJson('/api/v1/dashboard/admin');
+        $forbiddenResponse = $this->getJson('/api/intellishop/dashboard/admin');
         $forbiddenResponse->assertStatus(403);
 
         // Denied from viewing branch manager dashboard
-        $forbiddenResponse2 = $this->getJson('/api/v1/dashboard/branch-manager');
+        $forbiddenResponse2 = $this->getJson('/api/intellishop/dashboard/branch-manager');
         $forbiddenResponse2->assertStatus(403);
     }
 
@@ -78,13 +78,13 @@ class RoleBasedDashboardTest extends TestCase
 
         $this->actingAs($bm);
 
-        $response = $this->getJson('/api/v1/dashboard/branch-manager');
+        $response = $this->getJson('/api/intellishop/dashboard/branch-manager');
         $response->assertStatus(200);
         $response->assertJsonPath('data.role_slug', 'branch-manager');
         $response->assertJsonPath('data.branch.id', $this->branch2->id);
 
         // Denied from viewing purchase manager
-        $this->getJson('/api/v1/dashboard/purchase-manager')
+        $this->getJson('/api/intellishop/dashboard/purchase-manager')
             ->assertStatus(403);
     }
 
@@ -94,13 +94,13 @@ class RoleBasedDashboardTest extends TestCase
 
         $this->actingAs($admin);
 
-        $response = $this->getJson('/api/v1/dashboard/admin');
+        $response = $this->getJson('/api/intellishop/dashboard/admin');
         $response->assertStatus(200);
         $response->assertJsonPath('data.role_slug', 'admin');
 
         // Admin has bypass privilege to inspect other dashboards
-        $this->getJson('/api/v1/dashboard/cashier')->assertStatus(200);
-        $this->getJson('/api/v1/dashboard/system-analyst')->assertStatus(200);
+        $this->getJson('/api/intellishop/dashboard/cashier')->assertStatus(200);
+        $this->getJson('/api/intellishop/dashboard/system-analyst')->assertStatus(200);
     }
 
     public function test_web_role_dashboard_rendering()

@@ -41,8 +41,8 @@ class ProductIntelligenceAndSearchTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->getJson("/api/v1/products/{$product->id}/intelligence")->assertStatus(401);
-        $this->getJson('/api/v1/quick-search?q=Water')->assertStatus(401);
+        $this->getJson("/api/intellishop/products/{$product->id}/intelligence")->assertStatus(401);
+        $this->getJson('/api/intellishop/quick-search?q=Water')->assertStatus(401);
     }
 
     public function test_product_intelligence_returns_complete_360_payload_and_respects_branch_scope(): void
@@ -100,7 +100,7 @@ class ProductIntelligenceAndSearchTest extends TestCase
         $branchManager = $this->createUserWithRole('branch-manager', $branchA->id);
 
         $response = $this->actingAs($branchManager)
-            ->getJson("/api/v1/products/{$product->id}/intelligence?branch_id={$branchB->id}");
+            ->getJson("/api/intellishop/products/{$product->id}/intelligence?branch_id={$branchB->id}");
 
         $response->assertOk()
             ->assertJsonPath('data.product.sku', 'GRC-500')
@@ -141,7 +141,7 @@ class ProductIntelligenceAndSearchTest extends TestCase
 
         $admin = $this->createUserWithRole('admin', $branch->id);
 
-        $response = $this->actingAs($admin)->getJson('/api/v1/quick-search?q=Fresh');
+        $response = $this->actingAs($admin)->getJson('/api/intellishop/quick-search?q=Fresh');
 
         $response->assertOk()
             ->assertJsonPath('data.products.0.name', 'Fresh Milk 1L')
