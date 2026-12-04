@@ -95,20 +95,19 @@ class UserController extends Controller
 
     public function toggleStatus(Request $request, User $managedUser): RedirectResponse|JsonResponse
     {
-        if ($managedUser->id === $request->user()?->id) {
-            $msg = 'You cannot deactivate your own account.';
+        try {
+            $updated = $this->userService->toggleStatus($managedUser, $request->user());
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $msg = $e->validator->errors()->first('status') ?: 'Unable to toggle user status.';
             if ($request->wantsJson()) {
                 return response()->json(['message' => $msg], 422);
             }
             return redirect()->route('users.index')->withErrors(['status' => $msg]);
         }
 
-        $nextStatus = $managedUser->status === 'active' ? 'inactive' : 'active';
-        $updated = $this->userService->update($managedUser, ['status' => $nextStatus], $request->user()?->id);
-
-        $msg = "User {$updated->name} marked as {$nextStatus}.";
+        $msg = "User {$updated->name} marked as {$updated->status}.";
         if ($request->wantsJson()) {
-            return response()->json(['message' => $msg, 'status' => $nextStatus]);
+            return response()->json(['message' => $msg, 'status' => $updated->status]);
         }
 
         return redirect()->route('users.index')->with('success', $msg);

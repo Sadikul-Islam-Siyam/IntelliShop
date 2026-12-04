@@ -19,7 +19,7 @@ class UserController extends Controller
 
     /**
      * Display a paginated listing of users.
-     * Endpoint: GET /api/v1/users
+     * Endpoint: GET /api/intellishop/users
      */
     public function index(Request $request): JsonResponse
     {
@@ -38,7 +38,7 @@ class UserController extends Controller
 
     /**
      * Store a newly created user.
-     * Endpoint: POST /api/v1/users
+     * Endpoint: POST /api/intellishop/users
      */
     public function store(RegisterRequest $request): JsonResponse
     {
@@ -54,7 +54,7 @@ class UserController extends Controller
 
     /**
      * Display the specified user.
-     * Endpoint: GET /api/v1/users/{user}
+     * Endpoint: GET /api/intellishop/users/{user}
      */
     public function show(User $user): JsonResponse
     {
@@ -67,7 +67,7 @@ class UserController extends Controller
 
     /**
      * Update the specified user.
-     * Endpoint: PATCH /api/v1/users/{user}
+     * Endpoint: PATCH /api/intellishop/users/{user}
      */
     public function update(Request $request, User $user): JsonResponse
     {
@@ -94,7 +94,7 @@ class UserController extends Controller
 
     /**
      * Deactivate the specified user (soft deactivation keeping history).
-     * Endpoint: DELETE /api/v1/users/{user}
+     * Endpoint: DELETE /api/intellishop/users/{user}
      */
     public function destroy(Request $request, User $user): JsonResponse
     {
@@ -108,6 +108,20 @@ class UserController extends Controller
                 'message' => 'User account successfully deactivated.',
                 'user' => new UserResource($deactivated),
             ],
+        ], Response::HTTP_OK);
+    }
+
+    /**
+     * Toggle active/inactive status for the specified user.
+     * Endpoint: POST /api/intellishop/users/{user}/toggle-status
+     */
+    public function toggleStatus(Request $request, User $user): JsonResponse
+    {
+        $updated = $this->userService->toggleStatus($user, $request->user());
+
+        return response()->json([
+            'message' => "User {$updated->name} marked as {$updated->status}.",
+            'data' => new UserResource($updated),
         ], Response::HTTP_OK);
     }
 }
