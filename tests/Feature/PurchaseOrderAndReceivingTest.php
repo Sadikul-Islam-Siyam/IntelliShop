@@ -100,7 +100,7 @@ class PurchaseOrderAndReceivingTest extends TestCase
     public function test_purchase_manager_can_create_po_add_items_with_moq_warnings_and_progress_status(): void
     {
         // #24 Create PO via API
-        $createResp = $this->actingAs($this->purchaseManager)->postJson('/api/v1/purchase-orders', [
+        $createResp = $this->actingAs($this->purchaseManager)->postJson('/api/intellishop/purchase-orders', [
             'supplier_id' => $this->supplier->id,
             'branch_id' => $this->branch->id,
             'order_date' => now()->toDateString(),
@@ -115,12 +115,12 @@ class PurchaseOrderAndReceivingTest extends TestCase
 
         // Cannot approve an empty PO
         $this->actingAs($this->purchaseManager)
-            ->patchJson("/api/v1/purchase-orders/{$poId}", ['status' => 'approved'])
+            ->patchJson("/api/intellishop/purchase-orders/{$poId}", ['status' => 'approved'])
             ->assertStatus(422);
 
         // #25 Add item with qty=8 (violates MOQ=12 and order_multiple=6) -> succeeds with warnings & subtotal
         $itemResp = $this->actingAs($this->purchaseManager)
-            ->postJson("/api/v1/purchase-orders/{$poId}/items", [
+            ->postJson("/api/intellishop/purchase-orders/{$poId}/items", [
                 'product_id' => $this->product->id,
                 'quantity' => 8,
             ]);
@@ -137,7 +137,7 @@ class PurchaseOrderAndReceivingTest extends TestCase
         // Update item to compliant qty=18 -> 0 warnings, recalculated total=360.00
         $itemId = (int) $itemResp->json('data.item.id');
         $updResp = $this->actingAs($this->purchaseManager)
-            ->putJson("/api/v1/purchase-orders/{$poId}/items/{$itemId}", [
+            ->putJson("/api/intellishop/purchase-orders/{$poId}/items/{$itemId}", [
                 'quantity' => 18,
                 'unit_price' => 20.00,
             ]);
@@ -148,12 +148,12 @@ class PurchaseOrderAndReceivingTest extends TestCase
 
         // Status transitions: pending -> approved -> ordered
         $this->actingAs($this->purchaseManager)
-            ->patchJson("/api/v1/purchase-orders/{$poId}", ['status' => 'approved'])
+            ->patchJson("/api/intellishop/purchase-orders/{$poId}", ['status' => 'approved'])
             ->assertStatus(200)
             ->assertJsonPath('data.status', 'approved');
 
         $this->actingAs($this->purchaseManager)
-            ->patchJson("/api/v1/purchase-orders/{$poId}", ['status' => 'ordered'])
+            ->patchJson("/api/intellishop/purchase-orders/{$poId}", ['status' => 'ordered'])
             ->assertStatus(200)
             ->assertJsonPath('data.status', 'ordered');
     }
@@ -180,7 +180,7 @@ class PurchaseOrderAndReceivingTest extends TestCase
 
         // Purchase Manager cannot receive goods (Separation of Duties: Inventory Manager+)
         $this->actingAs($this->purchaseManager)
-            ->postJson("/api/v1/purchase-orders/{$po->id}/receive", [
+            ->postJson("/api/intellishop/purchase-orders/{$po->id}/receive", [
                 'items' => [[
                     'product_id' => $this->product->id,
                     'quantity_received' => 10,
@@ -192,7 +192,7 @@ class PurchaseOrderAndReceivingTest extends TestCase
 
         // Missing expiry_date on expiry-tracked product rejected
         $this->actingAs($this->inventoryManager)
-            ->postJson("/api/v1/purchase-orders/{$po->id}/receive", [
+            ->postJson("/api/intellishop/purchase-orders/{$po->id}/receive", [
                 'items' => [[
                     'product_id' => $this->product->id,
                     'quantity_received' => 10,
@@ -204,7 +204,7 @@ class PurchaseOrderAndReceivingTest extends TestCase
         // Partial receipt #1: 10 of 24 units
         $expiry1 = now()->addMonths(6)->toDateString();
         $rec1 = $this->actingAs($this->inventoryManager)
-            ->postJson("/api/v1/purchase-orders/{$po->id}/receive", [
+            ->postJson("/api/intellishop/purchase-orders/{$po->id}/receive", [
                 'notes' => 'Shipment 1',
                 'items' => [[
                     'product_id' => $this->product->id,
@@ -243,7 +243,7 @@ class PurchaseOrderAndReceivingTest extends TestCase
 
         // Over-receiving rejected (15 > remaining 14)
         $this->actingAs($this->inventoryManager)
-            ->postJson("/api/v1/purchase-orders/{$po->id}/receive", [
+            ->postJson("/api/intellishop/purchase-orders/{$po->id}/receive", [
                 'items' => [[
                     'product_id' => $this->product->id,
                     'quantity_received' => 15,
@@ -255,7 +255,7 @@ class PurchaseOrderAndReceivingTest extends TestCase
 
         // Partial receipt #2: remaining 14 units -> PO becomes `received`, inventory=34
         $rec2 = $this->actingAs($this->inventoryManager)
-            ->postJson("/api/v1/purchase-orders/{$po->id}/receive", [
+            ->postJson("/api/intellishop/purchase-orders/{$po->id}/receive", [
                 'notes' => 'Final shipment',
                 'items' => [[
                     'product_id' => $this->product->id,
@@ -280,6 +280,6 @@ class PurchaseOrderAndReceivingTest extends TestCase
     public function test_cashier_cannot_access_purchase_orders(): void
     {
         $this->actingAs($this->cashier)->get('/purchase-orders')->assertStatus(403);
-        $this->actingAs($this->cashier)->getJson('/api/v1/purchase-orders')->assertStatus(403);
+        $this->actingAs($this->cashier)->getJson('/api/intellishop/purchase-orders')->assertStatus(403);
     }
 }

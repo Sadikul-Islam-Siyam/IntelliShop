@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ProductSupplier;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -339,6 +340,85 @@ class PurchaseOrderService
 
             return $po;
         });
+    }
+
+    /**
+     * Paginate Purchase Orders with branch, supplier, status, auto-generated, and search filters.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginate(array $filters = [], int $perPage = 20): LengthAwarePaginator
+    {
+        $query = PurchaseOrder::query()
+            ->with(['supplier:id,name', 'branch:id,name', 'creator:id,name'])
+            ->withCount('items')
+            ->orderByDesc('id');
+
+        if (!empty($filters['branch_id'])) {
+            $query->where('branch_id', (int) $filters['branch_id']);
+        }
+        if (!empty($filters['supplier_id'])) {
+            $query->where('supplier_id', (int) $filters['supplier_id']);
+        }
+
+        $status = trim((string) ($filters['status'] ?? ''));
+        if ($status === 'receivable') {
+            $query->whereIn('status', [
+                PurchaseOrder::STATUS_APPROVED,
+                PurchaseOrder::STATUS_ORDERED,
+                PurchaseOrder::STATUS_PARTIALLY_RECEIVED,
+            ]);
+        } elseif ($status !== '') {
+            $query->where('status', $status);
+        }
+
+        if (isset($filters['is_auto_generated']) && $filters['is_auto_generated'] !== '' && $filters['is_auto_generated'] !== null) {
+            $query->where('is_auto_generated', filter_var($filters['is_auto_generated'], FILTER_VALIDATE_BOOLEAN));
+        }
+
+        if ($search = trim((string) ($filters['search'] ?? ''))) {
+            $cleanId = ltrim($search, '#POpo-');
+            $query->where(function ($q) use ($search, $cleanId): void {
+                if (ctype_digit($cleanId)) {
+                    $q->orWhere('id', (int) $cleanId);
+                }
+                $q->orWhereHas('supplier', fn ($sq) => $sq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        return $query->paginate(min(max($perPage, 1), 100));
+    }
+
+    /**
+     * Aggregate PO counts grouped by status.
+     *
+     * @return array<string, int>
+     */
+    public function statusCounts(?int $branchId = null): array
+    {
+        $kpiQuery = DB::table('purchase_orders')
+            ->select('status', DB::raw('COUNT(*) as total'));
+
+        if ($branchId) {
+            $kpiQuery->where('branch_id', $branchId);
+        }
+
+        return $kpiQuery->groupBy('status')->pluck('total', 'status')->all();
+    }
+
+    /**
+     * Load full PO details including items, supplier, branch, and receipts.
+     */
+    public function loadDetails(PurchaseOrder $po): PurchaseOrder
+    {
+        return $po->load([
+            'supplier:id,name,contact_person,phone,email',
+            'branch:id,name,address',
+            'creator:id,name',
+            'items.product:id,name,sku,barcode,is_expiry_tracked,shelf_life_days',
+            'purchases.product:id,name,sku',
+            'purchases.receiver:id,name',
+        ]);
     }
 
     /**
