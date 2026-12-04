@@ -263,13 +263,13 @@ class RecommendationEngineAndPriorityQueueTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $runRes = $this->postJson('/api/v1/recommendations/run', [
+        $runRes = $this->postJson('/api/intellishop/recommendations/run', [
             'branch_id' => $this->branch->id,
         ]);
         $runRes->assertStatus(200);
         $this->assertGreaterThanOrEqual(4, $runRes->json('count'));
 
-        $queueRes = $this->getJson('/api/v1/recommendations?branch_id=' . $this->branch->id);
+        $queueRes = $this->getJson('/api/intellishop/recommendations?branch_id=' . $this->branch->id);
         $queueRes->assertStatus(200);
         $queueData = $queueRes->json('data');
         $this->assertNotEmpty($queueData);
