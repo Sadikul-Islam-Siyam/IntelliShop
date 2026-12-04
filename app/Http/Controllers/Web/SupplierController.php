@@ -6,27 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Suppliers\StoreSupplierRequest;
 use App\Http\Requests\Suppliers\UpdateSupplierRequest;
 use App\Models\Supplier;
-use App\Services\AuditLogger;
+use App\Services\SupplierService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\Response;
 
 class SupplierController extends Controller
 {
+    public function __construct(
+        protected SupplierService $supplierService
+    ) {}
+
     public function index(Request $request): View
     {
-        $query = Supplier::query()->orderBy('name');
-        if (!$request->user()->hasPermission('suppliers.manage')) {
-            $query->where('status', 'active');
-        }
-        if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
-                ->orWhere('contact_person', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%"));
-        }
-
         return view('suppliers.index', [
-            'suppliers' => $query->paginate(20)->withQueryString(),
+            'suppliers' => $this->supplierService
+                ->paginate($request->user(), $request->only(['search', 'status']), 20)
+                ->withQueryString(),
             'canManage' => $request->user()->hasPermission('suppliers.manage'),
         ]);
     }
@@ -36,10 +32,9 @@ class SupplierController extends Controller
         return view('suppliers.form', ['supplier' => new Supplier()]);
     }
 
-    public function store(StoreSupplierRequest $request)
+    public function store(StoreSupplierRequest $request): RedirectResponse
     {
-        $supplier = Supplier::create($request->validated());
-        AuditLogger::log($request->user()->id, 'suppliers.create', 'suppliers', $supplier->id, $supplier->only(['name', 'email']));
+        $this->supplierService->create($request->validated(), $request->user()->id);
 
         return redirect()->route('suppliers.index')->with('status', 'Supplier created.');
     }
@@ -49,19 +44,16 @@ class SupplierController extends Controller
         return view('suppliers.form', ['supplier' => $supplier]);
     }
 
-    public function update(UpdateSupplierRequest $request, Supplier $supplier)
+    public function update(UpdateSupplierRequest $request, Supplier $supplier): RedirectResponse
     {
-        $supplier->fill($request->validated())->save();
-        AuditLogger::log($request->user()->id, 'suppliers.update', 'suppliers', $supplier->id, $request->validated());
+        $this->supplierService->update($supplier, $request->validated(), $request->user()->id);
 
         return redirect()->route('suppliers.index')->with('status', 'Supplier updated.');
     }
 
-    public function destroy(Request $request, Supplier $supplier)
+    public function destroy(Request $request, Supplier $supplier): RedirectResponse
     {
-        abort_unless($request->user()->hasPermission('suppliers.manage'), Response::HTTP_FORBIDDEN);
-        $supplier->update(['status' => 'inactive']);
-        AuditLogger::log($request->user()->id, 'suppliers.deactivate', 'suppliers', $supplier->id, ['status' => 'inactive']);
+        $this->supplierService->deactivate($supplier, $request->user());
 
         return redirect()->route('suppliers.index')->with('status', 'Supplier deactivated.');
     }

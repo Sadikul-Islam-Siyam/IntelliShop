@@ -19,7 +19,7 @@ class SupplierEvaluationController extends Controller
     ) {}
 
     /**
-     * GET /api/v1/suppliers/evaluate
+     * GET /api/intellishop/suppliers/evaluate
      * Evaluate and rank suppliers for a product (or all active products) at a branch.
      */
     public function index(Request $request): JsonResponse
@@ -61,7 +61,7 @@ class SupplierEvaluationController extends Controller
     }
 
     /**
-     * POST /api/v1/suppliers/evaluate
+     * POST /api/intellishop/suppliers/evaluate
      * Run Stage 1 Eligibility Filter (#47), Context-Aware Weight Selection (#68),
      * and Stage 2 SAW Scoring & Ranking (#48).
      */
@@ -114,7 +114,7 @@ class SupplierEvaluationController extends Controller
     }
 
     /**
-     * POST /api/v1/suppliers/fulfillment
+     * POST /api/intellishop/suppliers/fulfillment
      * Trigger supplier fulfillment-rate recalculation (#67).
      */
     public function recalculateFulfillment(Request $request): JsonResponse

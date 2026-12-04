@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
-use App\Models\Product;
 use App\Models\Supplier;
 use App\Services\AuditLogger;
 use App\Services\SupplierEvaluationService;
@@ -18,7 +17,7 @@ class SupplierRankingController extends Controller
     ) {}
 
     /**
-     * GET /api/v1/suppliers/ranking
+     * GET /api/intellishop/suppliers/ranking
      * Retrieve ranked suppliers, active weight mode, criterion score breakdown, and alternatives.
      */
     public function index(Request $request): JsonResponse
@@ -105,7 +104,7 @@ class SupplierRankingController extends Controller
     }
 
     /**
-     * POST /api/v1/suppliers/ranking/override
+     * POST /api/intellishop/suppliers/ranking/override
      * Record a manual purchase manager override of the algorithm recommendation.
      */
     public function override(Request $request): JsonResponse
