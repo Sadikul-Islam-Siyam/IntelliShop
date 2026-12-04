@@ -6,6 +6,7 @@ use App\Contracts\SettingsService;
 use App\Models\MarketBasketRule;
 use App\Models\Product;
 use App\Models\SaleItem;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -141,5 +142,31 @@ class MarketBasketService
             ->orderByDesc('confidence')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * List mined association rules, optionally filtered by product_id and paginated.
+     *
+     * @return Collection<int, MarketBasketRule>|LengthAwarePaginator
+     */
+    public function listRules(?int $productId = null, ?int $perPage = null): Collection|LengthAwarePaginator
+    {
+        $query = MarketBasketRule::query()
+            ->with(['antecedent:id,name,sku,selling_price', 'consequent:id,name,sku,selling_price'])
+            ->orderByDesc('lift')
+            ->orderByDesc('confidence');
+
+        if ($productId !== null && $productId > 0) {
+            $query->where(function ($q) use ($productId) {
+                $q->where('antecedent_product_id', $productId)
+                  ->orWhere('consequent_product_id', $productId);
+            });
+        }
+
+        if ($perPage !== null) {
+            return $query->paginate(min(max($perPage, 1), 100));
+        }
+
+        return $query->get();
     }
 }
