@@ -4,34 +4,48 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
-use App\Models\ProductPromotion;
+use App\Services\Ai\PromotionDraftService;
 use App\Services\PromotionEngineService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PromotionController extends Controller
 {
-    public function index(): JsonResponse
+    public function __construct(
+        protected PromotionEngineService $promotionService,
+        protected PromotionDraftService $draftService
+    ) {}
+    public function index(Request $request): JsonResponse
     {
-        $promotions = ProductPromotion::with(['customer:id,name,email', 'product:id,name,sku'])
-            ->latest('sent_at')
-            ->paginate(50);
+        $promotions = $this->promotionService->paginateHistory((int) $request->query('per_page', 50));
 
         return response()->json($promotions);
     }
-
-    public function send(Request $request, PromotionEngineService $service): JsonResponse
+    public function send(Request $request): JsonResponse
     {
-        $targetCustomer = null;
-        if ($request->filled('customer_id')) {
-            $targetCustomer = Customer::findOrFail($request->input('customer_id'));
-        }
+        $targetCustomer = $request->filled('customer_id')
+            ? Customer::findOrFail((int) $request->input('customer_id'))
+            : null;
 
-        $result = $service->run($targetCustomer);
+        $result = $this->promotionService->run($targetCustomer);
 
         return response()->json([
             'message' => "Promotion dispatch completed: {$result['dispatched_count']} queued, {$result['skipped_count']} skipped.",
             'data' => $result,
         ]);
+    }
+    public function aiDraft(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'segment' => ['nullable', 'string', 'max:50'],
+            'goal' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $draft = $this->draftService->draftCampaign(
+            segment: (string) ($validated['segment'] ?? 'VIP'),
+            goal: $validated['goal'] ?? null
+        );
+
+        return response()->json(['data' => $draft]);
     }
 }

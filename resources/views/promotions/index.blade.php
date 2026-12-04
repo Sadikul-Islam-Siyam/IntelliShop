@@ -178,7 +178,7 @@
                 btn.innerHTML = '<span class="is-spinner"></span>Drafting...';
                 try {
                     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
-                    const res = await fetch('{{ route('promotions.ai-draft') }}', {
+                    const res = await fetch('{{ route('api.intellishop.promotions.ai-draft') }}', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
