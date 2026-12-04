@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
-use App\Models\Product;
 use App\Models\StockPrediction;
 use App\Services\Analytics\StockRiskService;
 use App\Services\AuditLogger;
@@ -91,7 +90,7 @@ class StockRiskController extends Controller
     }
 
     /**
-     * Run stock-out risk projection for a product and branch (POST /api/v1/stock-risk/run).
+     * Run stock-out risk projection for a product and branch (POST /api/intellishop/stock-risk/run).
      */
     public function run(Request $request): JsonResponse
     {

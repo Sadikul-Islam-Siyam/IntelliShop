@@ -41,9 +41,9 @@
 
 <script>
     window.IntelliShopRoutes = {
-        productIntelligence: "{{ url('/api/v1/products') }}",
-        quickSearch: "{{ route('api.v1.quick-search') }}",
-        reorderApprove: "{{ route('reorder.approve') }}",
+        productIntelligence: "{{ url('/api/intellishop/products') }}",
+        quickSearch: "{{ route('api.intellishop.quick-search') }}",
+        reorderApprove: "{{ route('api.intellishop.reorder.approve') }}",
         nlqIndex: "{{ route('nlq.index') }}",
         supplierEvaluate: "{{ route('suppliers.evaluate') }}",
         forecastsIndex: "{{ route('forecasts.index') }}"

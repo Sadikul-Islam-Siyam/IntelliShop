@@ -146,7 +146,7 @@ class ForecastController extends Controller
     }
 
     /**
-     * Trigger a new demand forecast run for a product and branch (POST /api/v1/forecasts/run).
+     * Trigger a new demand forecast run for a product and branch (POST /api/intellishop/forecasts/run).
      */
     public function run(Request $request): JsonResponse
     {

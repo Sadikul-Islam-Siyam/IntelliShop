@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Async login via REST API per Section 3.3 & Fig 3.1
                 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
                 
-                const response = await axios.post('/api/v1/auth/login', {
+                const response = await axios.post('/api/intellishop/auth/login', {
                     email: email,
                     password: password,
                     remember: remember,

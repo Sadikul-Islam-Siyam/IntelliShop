@@ -23,7 +23,7 @@ class ReportController extends Controller
     ) {}
 
     /**
-     * GET /api/v1/reports/sales
+     * GET /api/intellishop/reports/sales
      * Generate sales report with date-range & branch filters, reconciliation, and Chart.js data.
      */
     public function sales(Request $request): JsonResponse
@@ -59,7 +59,7 @@ class ReportController extends Controller
     }
 
     /**
-     * GET /api/v1/reports/inventory
+     * GET /api/intellishop/reports/inventory
      * Generate inventory stock balance, valuation, low-stock, and batch report with Chart.js data.
      */
     public function inventory(Request $request): JsonResponse
@@ -86,7 +86,7 @@ class ReportController extends Controller
     }
 
     /**
-     * GET /api/v1/reports/charts/{type?}
+     * GET /api/intellishop/reports/charts/{type?}
      * Return Chart.js dataset payloads for dashboards and report visualizations (#34).
      */
     public function charts(Request $request, ?string $type = null): JsonResponse

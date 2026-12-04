@@ -566,7 +566,7 @@
         `;
 
         const routes = window.IntelliShopRoutes || {};
-        const base = routes.productIntelligence || '/api/v1/products';
+        const base = routes.productIntelligence || '/api/intellishop/products';
         const url = new URL(`${base}/${encodeURIComponent(productId)}/intelligence`, window.location.origin);
         if (branchId) {
             url.searchParams.set('branch_id', branchId);
