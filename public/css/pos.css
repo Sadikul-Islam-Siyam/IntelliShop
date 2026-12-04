@@ -364,30 +364,6 @@
     margin-bottom: 0.85rem;
 }
 
-.pos-quick-cash {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 6px;
-}
-
-.pos-quick-btn {
-    padding: 3px 8px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    font-family: var(--is-mono);
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    background: #fff;
-    color: #334155;
-    cursor: pointer;
-}
-
-.pos-quick-btn:hover {
-    border-color: #2563eb;
-    color: #2563eb;
-}
-
 .pos-change-line {
     display: flex;
     justify-content: space-between;
@@ -406,6 +382,143 @@
 
 .pos-change-line.is-short {
     color: #dc2626;
+}
+#pos-checkout-btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    background: #94a3b8;
+    border-color: #94a3b8;
+    box-shadow: none;
+    transform: none;
+}
+
+/* Premium Membership Badge, Cashier Enrollment Panel & Summary Line */
+.pos-customer-pill-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.pos-premium-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+.pos-premium-trigger-btn {
+    border: 1px solid #f59e0b;
+    background: #fffbeb;
+    color: #b45309;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.pos-premium-trigger-btn:hover {
+    background: #fef3c7;
+}
+.pos-premium-form {
+    margin-top: 6px;
+    padding: 10px;
+    border: 1px solid #fcd34d;
+    border-radius: 9px;
+    background: #fffbeb;
+}
+.pos-premium-plan-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 7px 0;
+}
+.pos-premium-plan-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    padding: 6px 8px;
+    border: 1px solid #fde68a;
+    border-radius: 7px;
+    background: #fff;
+    color: #78350f;
+    font-size: 0.72rem;
+    cursor: pointer;
+    text-align: left;
+}
+.pos-premium-plan-btn strong {
+    font-family: var(--is-mono);
+    font-size: 0.78rem;
+    color: #b45309;
+}
+.pos-premium-plan-btn.is-active {
+    border-color: #d97706;
+    background: #fef3c7;
+    box-shadow: 0 0 0 1px #d97706;
+}
+.pos-premium-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 7px;
+}
+.pos-premium-inputs label {
+    display: block;
+    font-size: 0.67rem;
+    font-weight: 600;
+    color: #78350f;
+    margin-bottom: 2px;
+}
+.pos-premium-inputs .pos-customer-input {
+    height: 30px;
+    font-size: 0.76rem;
+    padding: 0 6px;
+}
+.pos-premium-save-btn {
+    border: 1px solid #d97706;
+    background: #d97706;
+    color: #fff;
+    border-radius: 7px;
+    padding: 4px 11px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.pos-premium-save-btn:hover {
+    background: #b45309;
+}
+.pos-premium-save-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+.pos-premium-optin {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #92400e;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 7px;
+    padding: 6px 8px;
+    cursor: pointer;
+}
+.pos-summary-premium {
+    color: #b45309;
+    font-weight: 700;
+    background: #fffbeb;
+    border: 1px dashed #fcd34d;
+    border-radius: 6px;
+    padding: 4px 8px;
+    margin: 4px 0;
 }
 
 .pos-scan-flash {
