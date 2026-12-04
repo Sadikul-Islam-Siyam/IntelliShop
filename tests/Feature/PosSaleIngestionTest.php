@@ -30,7 +30,7 @@ class PosSaleIngestionTest extends TestCase
     {
         $branch = Branch::create(['name' => 'Dhaka Main', 'address' => 'Gulshan', 'status' => 'active']);
 
-        $this->postJson('/api/v1/pos/sales', [
+        $this->postJson('/api/intellishop/pos/sales', [
             'branch_id' => $branch->id,
             'items' => [['barcode' => '123456', 'quantity' => 1]],
         ])->assertStatus(401);
@@ -60,7 +60,7 @@ class PosSaleIngestionTest extends TestCase
 
         $cashier = $this->createUserWithRole('cashier', $branch->id);
 
-        $response = $this->actingAs($cashier)->postJson('/api/v1/pos/sales', [
+        $response = $this->actingAs($cashier)->postJson('/api/intellishop/pos/sales', [
             'branch_id' => $branch->id,
             'payment_method' => 'cash',
             'discount_amount' => 5,
@@ -126,7 +126,7 @@ class PosSaleIngestionTest extends TestCase
             ?: 'intellishop-pos-dev-token';
 
         $response = $this->withHeaders(['X-POS-TOKEN' => $token])
-            ->postJson('/api/v1/pos/sales', [
+            ->postJson('/api/intellishop/pos/sales', [
                 'branch_id' => $branch->id,
                 'payment_method' => 'card',
                 'items' => [
@@ -162,7 +162,7 @@ class PosSaleIngestionTest extends TestCase
 
         $cashier = $this->createUserWithRole('cashier', $branch->id);
 
-        $this->actingAs($cashier)->postJson('/api/v1/pos/sales', [
+        $this->actingAs($cashier)->postJson('/api/intellishop/pos/sales', [
             'branch_id' => $branch->id,
             'items' => [
                 ['product_id' => $product->id, 'quantity' => 5],
