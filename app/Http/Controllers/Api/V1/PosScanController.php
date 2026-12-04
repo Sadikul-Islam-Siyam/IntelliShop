@@ -15,12 +15,12 @@ use Illuminate\Support\Facades\Log;
  * PosScanController
  *
  * Free Barcode Decoding API for Iriun Webcam live camera frames on /pos:
- *  - POST /api/v1/pos/barcode/decode
+ *  - POST /api/intellishop/pos/barcode/decode
  */
 class PosScanController extends Controller
 {
     /**
-     * POST /api/v1/pos/barcode/decode
+     * POST /api/intellishop/pos/barcode/decode
      * Extracts a retail product barcode from a live Iriun Webcam frame (JPEG/PNG)
      * via the free ZXing Barcode Decoder API (https://zxing.org/w/decode),
      * ignores non-product QR URLs (e.g. BSTI certification QR codes),

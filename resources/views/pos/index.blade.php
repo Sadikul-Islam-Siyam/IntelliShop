@@ -7,6 +7,7 @@
     <title>POS Terminal — IntelliShop</title>
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <link rel="stylesheet" href="{{ asset('css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/payment-box.css') }}?v={{ filemtime(public_path('css/payment-box.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/pos.css') }}?v={{ filemtime(public_path('css/pos.css')) }}">
 </head>
 <body>
@@ -142,11 +143,64 @@
                     </div>
                     <div id="pos-customer-selected" class="pos-customer-pill" style="display:none;">
                         <div class="pos-customer-pill-info">
-                            <strong id="pos-customer-pill-name"></strong>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <strong id="pos-customer-pill-name"></strong>
+                                <span id="pos-customer-premium-badge" class="pos-premium-badge" style="display:none;">&#9733; PREMIUM -{{ rtrim(rtrim(number_format((float) ($premiumDiscountPct ?? 10), 2, '.', ''), '0'), '.') }}%</span>
+                            </div>
                             <span id="pos-customer-pill-meta"></span>
                         </div>
-                        <button type="button" id="pos-customer-clear" class="pos-customer-clear" title="Revert to walk-in customer">&times;</button>
+                        <div class="pos-customer-pill-actions">
+                            <button type="button" id="pos-open-premium-btn" class="pos-premium-trigger-btn" title="Register or renew Premium membership">&#9733; Make Premium</button>
+                            <button type="button" id="pos-customer-clear" class="pos-customer-clear" title="Revert to walk-in customer">&times;</button>
+                        </div>
                     </div>
+
+                    {{-- Inline Premium Membership Enrollment / Renewal Panel --}}
+                    <div id="pos-premium-form" class="pos-premium-form" style="display:none;">
+                        <div class="pos-quick-form-head">
+                            <strong id="pos-premium-form-title" style="color:#92400e;">&#9733; Register Premium Member ({{ rtrim(rtrim(number_format((float) ($premiumDiscountPct ?? 10), 2, '.', ''), '0'), '.') }}% Off)</strong>
+                            <button type="button" id="pos-premium-cancel" class="pos-quick-form-close" title="Cancel">&times;</button>
+                        </div>
+                        <div class="pos-premium-plan-grid" id="pos-premium-plan-grid">
+                            @foreach(($premiumPlans ?? []) as $idx => $plan)
+                                <button
+                                    type="button"
+                                    class="pos-premium-plan-btn{{ $idx === 0 ? ' is-active' : '' }}"
+                                    data-plan-code="{{ $plan['code'] }}"
+                                    data-plan-days="{{ $plan['duration_days'] }}"
+                                    data-plan-fee="{{ $plan['fee'] }}"
+                                >
+                                    <span>{{ $plan['label'] }}</span>
+                                    <strong>৳{{ number_format((float) $plan['fee'], 0) }}</strong>
+                                </button>
+                            @endforeach
+                        </div>
+                        <div class="pos-premium-inputs">
+                            <div>
+                                <label for="pos-premium-days">Duration (Days)</label>
+                                <input type="number" id="pos-premium-days" class="pos-customer-input" min="1" max="3650" value="30">
+                            </div>
+                            <div>
+                                <label for="pos-premium-fee">Fee Collected (৳)</label>
+                                <input type="number" id="pos-premium-fee" class="pos-customer-input" min="1" step="0.01" value="500">
+                            </div>
+                            <div>
+                                <label for="pos-premium-payment">Payment</label>
+                                <select id="pos-premium-payment" class="pos-customer-input">
+                                    <option value="cash">Cash</option>
+                                    <option value="card">Card</option>
+                                    <option value="mobile_banking">Mobile Banking</option>
+                                </select>
+                            </div>
+                        </div>
+                        @include('partials.payment-cash-box', ['prefix' => 'pos-prem', 'totalLabel' => 'Total'])
+                        <div id="pos-premium-error" class="pos-quick-form-error" style="display:none;"></div>
+                        <div class="pos-quick-form-actions">
+                            <button type="button" id="pos-premium-cancel-btn" class="is-btn" style="padding:4px 10px;font-size:0.75rem;">Cancel</button>
+                            <button type="button" id="pos-premium-save" class="pos-premium-save-btn is-pay-submit-btn" disabled>Collect Fee &amp; Activate</button>
+                        </div>
+                    </div>
+
                     <div id="pos-customer-quick-form" class="pos-customer-quick-form" style="display:none;">
                         <div class="pos-quick-form-head">
                             <strong>New Customer</strong>
@@ -156,11 +210,36 @@
                             <input type="text" id="pos-new-cust-name" class="pos-customer-input" placeholder="Customer full name *" maxlength="100" autocomplete="off">
                             <input type="text" id="pos-new-cust-phone" class="pos-customer-input" placeholder="Phone number *" maxlength="20" autocomplete="off">
                             <input type="email" id="pos-new-cust-email" class="pos-customer-input" placeholder="Email (optional)" maxlength="100" autocomplete="off">
+                            <label class="pos-premium-optin">
+                                <input type="checkbox" id="pos-new-cust-premium">
+                                <span>&#9733; Register as Premium Member ({{ rtrim(rtrim(number_format((float) ($premiumDiscountPct ?? 10), 2, '.', ''), '0'), '.') }}% special discount)</span>
+                            </label>
+                            <div id="pos-new-cust-premium-wrap" style="display:none;">
+                                <div class="pos-premium-inputs">
+                                    <div>
+                                        <label for="pos-new-cust-premium-days">Days</label>
+                                        <input type="number" id="pos-new-cust-premium-days" class="pos-customer-input" min="1" max="3650" value="30">
+                                    </div>
+                                    <div>
+                                        <label for="pos-new-cust-premium-fee">Fee (৳)</label>
+                                        <input type="number" id="pos-new-cust-premium-fee" class="pos-customer-input" min="1" step="0.01" value="500">
+                                    </div>
+                                    <div>
+                                        <label for="pos-new-cust-premium-payment">Method</label>
+                                        <select id="pos-new-cust-premium-payment" class="pos-customer-input">
+                                            <option value="cash">Cash</option>
+                                            <option value="card">Card</option>
+                                            <option value="mobile_banking">Mobile Banking</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                @include('partials.payment-cash-box', ['prefix' => 'pos-new-prem', 'totalLabel' => 'Total'])
+                            </div>
                         </div>
                         <div id="pos-new-cust-error" class="pos-quick-form-error" style="display:none;"></div>
                         <div class="pos-quick-form-actions">
                             <button type="button" id="pos-new-cust-cancel-btn" class="is-btn" style="padding:4px 10px;font-size:0.75rem;">Cancel</button>
-                            <button type="button" id="pos-new-cust-save" class="is-btn is-btn-primary" style="padding:4px 12px;font-size:0.75rem;">Save &amp; Attach</button>
+                            <button type="button" id="pos-new-cust-save" class="is-btn is-btn-primary is-pay-submit-btn" style="padding:4px 12px;font-size:0.75rem;">Save &amp; Attach</button>
                         </div>
                     </div>
                 </div>
@@ -184,6 +263,10 @@
                     <span>Subtotal</span>
                     <span id="pos-subtotal" style="font-family:var(--is-mono);">৳0.00</span>
                 </div>
+                <div id="pos-premium-discount-row" class="pos-summary-line pos-summary-premium" style="display:none;">
+                    <span id="pos-premium-discount-label">&#9733; Premium Discount ({{ rtrim(rtrim(number_format((float) ($premiumDiscountPct ?? 10), 2, '.', ''), '0'), '.') }}%)</span>
+                    <span id="pos-premium-discount-amount" style="font-family:var(--is-mono);">-৳0.00</span>
+                </div>
                 <div class="pos-summary-total">
                     <span>Total</span>
                     <span id="pos-total">৳0.00</span>
@@ -192,13 +275,7 @@
                 <div id="pos-cash-box" class="pos-cash-box">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                         <label for="pos-cash-received" style="font-size:0.75rem;font-weight:600;color:#475569;">Cash Received (৳)</label>
-                        <input type="number" id="pos-cash-received" min="0" step="1" placeholder="0" style="width:120px;height:32px;border:1px solid #cbd5e1;border-radius:7px;padding:0 8px;font-size:0.84rem;font-family:var(--is-mono);text-align:right;background:#fff;">
-                    </div>
-                    <div class="pos-quick-cash">
-                        <button type="button" class="pos-quick-btn" data-cash="exact">Exact</button>
-                        <button type="button" class="pos-quick-btn" data-cash="100">৳100</button>
-                        <button type="button" class="pos-quick-btn" data-cash="500">৳500</button>
-                        <button type="button" class="pos-quick-btn" data-cash="1000">৳1000</button>
+                        <input type="number" id="pos-cash-received" min="0" step="0.01" placeholder="0" style="width:120px;height:32px;border:1px solid #cbd5e1;border-radius:7px;padding:0 8px;font-size:0.84rem;font-family:var(--is-mono);text-align:right;background:#fff;">
                     </div>
                     <div id="pos-change-line" class="pos-change-line is-ok">
                         <span>Change Due</span>
@@ -268,10 +345,13 @@
             'cashierName' => $user->name ?? 'Cashier',
             'initialProducts' => $initialProducts,
             'allCatalog' => $allCatalog ?? $initialProducts,
+            'premiumPlans' => $premiumPlans ?? [],
+            'premiumDiscountPct' => (float) ($premiumDiscountPct ?? 10.0),
         ];
     @endphp
     <script id="pos-config" type="application/json">@json($posConfig)</script>
     <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" defer></script>
+    <script src="{{ asset('js/payment-box.js') }}?v={{ filemtime(public_path('js/payment-box.js')) }}" defer></script>
     <script src="{{ asset('js/pos.js') }}?v={{ filemtime(public_path('js/pos.js')) }}" defer></script>
 </body>
 </html>

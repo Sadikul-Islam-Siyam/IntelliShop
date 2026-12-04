@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CustomerResource;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Inventory;
 use App\Models\Product;
 use App\Services\AuditLogger;
+use App\Services\CustomerMembershipService;
 use App\Services\Pos\PosSaleIngestionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,16 +17,17 @@ use Illuminate\Http\Request;
 class PosSaleController extends Controller
 {
     public function __construct(
-        protected PosSaleIngestionService $ingestionService
+        protected PosSaleIngestionService $ingestionService,
+        protected CustomerMembershipService $membershipService
     ) {}
 
     /**
-     * GET /api/v1/pos/products?branch_id=1&q=...
+     * GET /api/intellishop/pos/products?branch_id=1&q=...
      * Fast product lookup by barcode, SKU, or name with live branch stock.
      */
     public function products(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $request->user('sanctum') ?? $request->user();
         $branchId = $request->filled('branch_id')
             ? (int) $request->query('branch_id')
             : ($user?->branch_id ?: (int) (Branch::where('status', 'active')->value('id') ?? 1));
@@ -66,8 +69,22 @@ class PosSaleController extends Controller
     }
 
     /**
-     * POST /api/v1/pos/customers
-     * Quick-register a new customer directly from the POS counter when phone lookup finds no match.
+     * GET /api/intellishop/pos/premium/plans
+     * Return available Premium membership plans and automatic discount percentage.
+     */
+    public function premiumPlans(): JsonResponse
+    {
+        return response()->json([
+            'data' => [
+                'discount_pct' => $this->membershipService->discountPercent(),
+                'plans' => $this->membershipService->plans(),
+            ],
+        ]);
+    }
+
+    /**
+     * POST /api/intellishop/pos/customers
+     * Quick-register a new customer (with optional immediate Premium enrollment) from the POS counter.
      */
     public function registerCustomer(Request $request): JsonResponse
     {
@@ -75,21 +92,30 @@ class PosSaleController extends Controller
             'name' => 'required|string|max:100',
             'phone' => 'required|string|max:20',
             'email' => 'nullable|email|max:100|unique:customers,email',
+            'enroll_premium' => 'nullable|boolean',
+            'plan_code' => 'nullable|string|max:40',
+            'duration_days' => 'nullable|integer|min:1|max:3650',
+            'fee_paid' => 'nullable|numeric|min:0.01',
+            'payment_method' => 'nullable|string|in:cash,card,mobile_banking,other',
+            'branch_id' => 'nullable|integer|exists:branches,id',
         ]);
 
         $phone = trim($validated['phone']);
         $existing = Customer::query()->where('phone', $phone)->first();
         if ($existing) {
+            $membership = null;
+            if (!empty($validated['enroll_premium'])) {
+                $enrolled = $this->membershipService->enrollOrRenew($existing, $validated, $request->user(), $request->ip());
+                $existing = $enrolled['customer'];
+                $membership = $enrolled['membership'];
+            }
+
             return response()->json([
-                'message' => 'A customer with this phone number already exists — attached existing profile.',
-                'data' => [
-                    'id' => $existing->id,
-                    'name' => $existing->name,
-                    'phone' => $existing->phone,
-                    'email' => $existing->email,
-                    'loyalty_points' => (int) ($existing->loyalty_points ?? 0),
-                    'segment' => $existing->segment ?? 'new',
-                ],
+                'message' => $membership
+                    ? "Existing customer {$existing->name} upgraded/renewed as Premium (valid until {$existing->premium_expires_at->toDateString()})."
+                    : 'A customer with this phone number already exists — attached existing profile.',
+                'data' => new CustomerResource($existing),
+                'membership' => $membership,
                 'existing' => true,
             ], 200);
         }
@@ -112,28 +138,65 @@ class PosSaleController extends Controller
             );
         }
 
+        $membership = null;
+        if (!empty($validated['enroll_premium'])) {
+            $enrolled = $this->membershipService->enrollOrRenew($customer, $validated, $request->user(), $request->ip());
+            $customer = $enrolled['customer'];
+            $membership = $enrolled['membership'];
+        }
+
         return response()->json([
-            'message' => "Customer {$customer->name} registered.",
-            'data' => [
-                'id' => $customer->id,
-                'name' => $customer->name,
-                'phone' => $customer->phone,
-                'email' => $customer->email,
-                'loyalty_points' => (int) ($customer->loyalty_points ?? 0),
-                'segment' => $customer->segment ?? 'new',
-            ],
+            'message' => $membership
+                ? "Premium member {$customer->name} registered (10% discount active until {$customer->premium_expires_at->toDateString()})."
+                : "Customer {$customer->name} registered.",
+            'data' => new CustomerResource($customer),
+            'membership' => $membership,
             'existing' => false,
         ], 201);
     }
 
     /**
-     * POST /api/v1/pos/sales
+     * POST /api/intellishop/pos/customers/{customer}/premium
+     * Enroll or renew an existing customer as a Premium Member upon cashier payment collection.
+     */
+    public function enrollPremium(Request $request, Customer $customer): JsonResponse
+    {
+        $validated = $request->validate([
+            'plan_code' => 'nullable|string|max:40',
+            'duration_days' => 'nullable|integer|min:1|max:3650',
+            'fee_paid' => 'required|numeric|min:0.01',
+            'payment_method' => 'nullable|string|in:cash,card,mobile_banking,other',
+            'branch_id' => 'nullable|integer|exists:branches,id',
+            'notes' => 'nullable|string|max:255',
+        ]);
+
+        $result = $this->membershipService->enrollOrRenew(
+            $customer,
+            $validated,
+            $request->user(),
+            $request->ip()
+        );
+
+        return response()->json([
+            'message' => sprintf(
+                '%s is now a Premium Member (%s%% off) valid until %s.',
+                $result['customer']->name,
+                rtrim(rtrim(number_format($result['discount_pct'], 2, '.', ''), '0'), '.'),
+                $result['customer']->premium_expires_at->toDateString()
+            ),
+            'data' => new CustomerResource($result['customer']),
+            'membership' => $result['membership'],
+        ], 201);
+    }
+
+    /**
+     * POST /api/intellishop/pos/sales
      * Ingests a completed POS sale from either an authenticated cashier session
      * or an external physical POS terminal using X-POS-TOKEN.
      */
     public function store(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = $request->user('sanctum') ?? $request->user();
         $posToken = trim((string) $request->header('X-POS-TOKEN', ''));
         $configuredToken = trim((string) env('POS_API_TOKEN', ''))
             ?: trim((string) env('ANALYTICS_SERVICE_TOKEN', ''))

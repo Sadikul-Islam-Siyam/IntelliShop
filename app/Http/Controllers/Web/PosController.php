@@ -7,11 +7,15 @@ use App\Models\Branch;
 use App\Models\Inventory;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Services\CustomerMembershipService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PosController extends Controller
 {
+    public function __construct(
+        protected CustomerMembershipService $membershipService
+    ) {}
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -62,7 +66,9 @@ class PosController extends Controller
             'initialProducts' => $initialProducts,
             'allCatalog' => $allCatalog,
             'recentSales' => $recentSales,
-            'posApiEndpoint' => url('/api/v1/pos/sales'),
+            'posApiEndpoint' => url('/api/intellishop/pos/sales'),
+            'premiumPlans' => $this->membershipService->plans(),
+            'premiumDiscountPct' => $this->membershipService->discountPercent(),
         ]);
     }
 }

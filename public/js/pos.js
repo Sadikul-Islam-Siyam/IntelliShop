@@ -43,11 +43,28 @@
     const customerSelectedEl = document.getElementById('pos-customer-selected');
     const customerPillNameEl = document.getElementById('pos-customer-pill-name');
     const customerPillMetaEl = document.getElementById('pos-customer-pill-meta');
+    const customerPremiumBadgeEl = document.getElementById('pos-customer-premium-badge');
+    const openPremiumBtn = document.getElementById('pos-open-premium-btn');
     const customerClearBtn = document.getElementById('pos-customer-clear');
+    const premiumFormEl = document.getElementById('pos-premium-form');
+    const premiumFormTitleEl = document.getElementById('pos-premium-form-title');
+    const premiumPlanGridEl = document.getElementById('pos-premium-plan-grid');
+    const premiumDaysIn = document.getElementById('pos-premium-days');
+    const premiumFeeIn = document.getElementById('pos-premium-fee');
+    const premiumPaymentSel = document.getElementById('pos-premium-payment');
+    const premiumErrorEl = document.getElementById('pos-premium-error');
+    const premiumSaveBtn = document.getElementById('pos-premium-save');
+    const premiumCancelX = document.getElementById('pos-premium-cancel');
+    const premiumCancelBtn = document.getElementById('pos-premium-cancel-btn');
     const customerQuickForm = document.getElementById('pos-customer-quick-form');
     const newCustNameIn = document.getElementById('pos-new-cust-name');
     const newCustPhoneIn = document.getElementById('pos-new-cust-phone');
     const newCustEmailIn = document.getElementById('pos-new-cust-email');
+    const newCustPremiumChk = document.getElementById('pos-new-cust-premium');
+    const newCustPremiumFields = document.getElementById('pos-new-cust-premium-wrap');
+    const newCustPremiumDaysIn = document.getElementById('pos-new-cust-premium-days');
+    const newCustPremiumFeeIn = document.getElementById('pos-new-cust-premium-fee');
+    const newCustPremiumPaymentSel = document.getElementById('pos-new-cust-premium-payment');
     const newCustErrorEl = document.getElementById('pos-new-cust-error');
     const newCustSaveBtn = document.getElementById('pos-new-cust-save');
     const newCustCancelX = document.getElementById('pos-new-cust-cancel');
@@ -55,6 +72,9 @@
     const paymentSel = document.getElementById('pos-payment');
     const discountIn = document.getElementById('pos-discount');
     const subtotalEl = document.getElementById('pos-subtotal');
+    const premiumDiscountRowEl = document.getElementById('pos-premium-discount-row');
+    const premiumDiscountLabelEl = document.getElementById('pos-premium-discount-label');
+    const premiumDiscountAmountEl = document.getElementById('pos-premium-discount-amount');
     const totalEl = document.getElementById('pos-total');
     const cashBox = document.getElementById('pos-cash-box');
     const cashReceivedIn = document.getElementById('pos-cash-received');
@@ -85,9 +105,22 @@
     rebuildBarcodeIndex(allCatalog);
 
     const cart = new Map(); // productId -> { product, qty }
+    const defaultPremiumDiscountPct = Number(config.premiumDiscountPct ?? 10);
+    let selectedCustomer = null;
+    let selectedPremiumPlanCode = 'monthly';
     let currentTotal = 0;
     let lastScannedId = null;
     let audioCtx = null;
+
+    function isSelectedCustomerPremium() {
+        return Boolean(selectedCustomer && selectedCustomer.is_active_premium);
+    }
+
+    function activePremiumDiscountPct() {
+        if (!isSelectedCustomerPremium()) return 0;
+        const pct = Number(selectedCustomer.premium_discount_pct ?? defaultPremiumDiscountPct);
+        return Number.isFinite(pct) && pct > 0 ? pct : defaultPremiumDiscountPct;
+    }
 
     // Iriun Webcam high-speed scanner state
     const IRIUN_REGEX = /iriun/i;
@@ -148,25 +181,66 @@
         return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    function hasSufficientCash() {
+        if (paymentSel.value !== 'cash') return true;
+        if (currentTotal <= 0) return true;
+        const raw = String(cashReceivedIn.value ?? '').trim();
+        if (raw === '') return false;
+        const received = Number(raw);
+        if (!Number.isFinite(received)) return false;
+        return Math.round(received * 100) >= Math.round(currentTotal * 100);
+    }
+
+    function canCompleteSale() {
+        return cart.size > 0 && hasSufficientCash();
+    }
+
+    function updateCheckoutButton() {
+        const ready = canCompleteSale();
+        checkoutBtn.disabled = !ready;
+        if (cart.size === 0) {
+            checkoutBtn.title = 'Add at least one item to complete a sale.';
+        } else if (paymentSel.value === 'cash' && !hasSufficientCash()) {
+            checkoutBtn.title = `Enter at least ${fmt(currentTotal)} in Cash Received to complete this sale.`;
+        } else {
+            checkoutBtn.title = 'Complete Sale [F9]';
+        }
+    }
+
     function updateChangeDue() {
         const isCash = paymentSel.value === 'cash';
         cashBox.style.display = isCash ? 'block' : 'none';
-        if (!isCash) return;
-
-        const received = Number(cashReceivedIn.value || 0);
-        if (!cashReceivedIn.value || currentTotal === 0) {
-            changeLine.className = 'pos-change-line is-ok';
-            changeAmountEl.textContent = fmt(0);
+        if (!isCash) {
+            updateCheckoutButton();
             return;
         }
-        const diff = received - currentTotal;
-        if (diff < 0) {
+
+        const raw = String(cashReceivedIn.value ?? '').trim();
+        if (cart.size === 0 || currentTotal <= 0) {
+            changeLine.className = 'pos-change-line is-ok';
+            changeAmountEl.textContent = fmt(0);
+            updateCheckoutButton();
+            return;
+        }
+
+        if (raw === '') {
             changeLine.className = 'pos-change-line is-short';
-            changeAmountEl.textContent = `Short ${fmt(Math.abs(diff))}`;
+            changeAmountEl.textContent = `Enter ≥ ${fmt(currentTotal)}`;
+            updateCheckoutButton();
+            return;
+        }
+
+        const received = Number(raw);
+        const diffCents = Math.round(received * 100) - Math.round(currentTotal * 100);
+        if (!Number.isFinite(received) || diffCents < 0) {
+            const shortAmt = Number.isFinite(received) ? Math.abs(diffCents) / 100 : currentTotal;
+            changeLine.className = 'pos-change-line is-short';
+            changeAmountEl.textContent = `Short ${fmt(shortAmt)}`;
         } else {
             changeLine.className = 'pos-change-line is-ok';
-            changeAmountEl.textContent = fmt(diff);
+            changeAmountEl.textContent = fmt(diffCents / 100);
         }
+        updateCheckoutButton();
     }
 
     function renderCart() {
@@ -174,6 +248,7 @@
             cartEl.innerHTML = `<div style="text-align:center;color:#94a3b8;font-size:0.82rem;padding:2rem 0;">Scan a barcode or enter one above to start a sale.</div>`;
             itemCountEl.textContent = '0 items';
             subtotalEl.textContent = fmt(0);
+            if (premiumDiscountRowEl) premiumDiscountRowEl.style.display = 'none';
             totalEl.textContent = fmt(0);
             currentTotal = 0;
             checkoutBtn.disabled = true;
@@ -205,15 +280,27 @@
             `);
         });
 
-        const disc = Math.max(0, Math.min(subtotal, Number(discountIn.value || 0)));
-        const total = Math.max(0, subtotal - disc);
+        const premPct = activePremiumDiscountPct();
+        const premDisc = premPct > 0 ? Math.round(subtotal * (premPct / 100) * 100) / 100 : 0;
+        const manualDisc = Math.max(0, Number(discountIn.value || 0));
+        const totalDisc = Math.min(subtotal, Math.round((premDisc + manualDisc) * 100) / 100);
+        const total = Math.max(0, Math.round((subtotal - totalDisc) * 100) / 100);
         currentTotal = total;
+
+        if (premiumDiscountRowEl) {
+            if (premDisc > 0) {
+                if (premiumDiscountLabelEl) premiumDiscountLabelEl.innerHTML = `&#9733; Premium Discount (${premPct}%)`;
+                if (premiumDiscountAmountEl) premiumDiscountAmountEl.textContent = `-${fmt(premDisc)}`;
+                premiumDiscountRowEl.style.display = 'flex';
+            } else {
+                premiumDiscountRowEl.style.display = 'none';
+            }
+        }
 
         cartEl.innerHTML = rows.join('');
         itemCountEl.textContent = `${totalUnits} ${totalUnits === 1 ? 'item' : 'items'}`;
         subtotalEl.textContent = fmt(subtotal);
         totalEl.textContent = fmt(total);
-        checkoutBtn.disabled = false;
         lastScannedId = null;
         updateChangeDue();
     }
@@ -256,7 +343,7 @@
     }
 
     async function loadProducts(q = '') {
-        const url = new URL('/api/v1/pos/products', window.location.origin);
+        const url = new URL('/api/intellishop/pos/products', window.location.origin);
         url.searchParams.set('branch_id', branchSel.value);
         if (q) url.searchParams.set('q', q);
 
@@ -275,7 +362,7 @@
     }
 
     async function refreshBranchCatalog() {
-        const url = new URL('/api/v1/pos/products', window.location.origin);
+        const url = new URL('/api/intellishop/pos/products', window.location.origin);
         url.searchParams.set('branch_id', branchSel.value);
         url.searchParams.set('all', '1');
         const res = await fetch(url.toString(), {
@@ -532,7 +619,7 @@
             form.append('image', blob, 'iriun_crop.jpg');
             form.append('branch_id', branchSel.value);
 
-            const res = await fetch('/api/v1/pos/barcode/decode', {
+            const res = await fetch('/api/intellishop/pos/barcode/decode', {
                 method: 'POST',
                 headers: {
                     'Accept': 'application/json',
@@ -761,7 +848,8 @@
             ${itemRows}
             <hr class="tr-hr">
             <div class="tr-row"><span>Subtotal</span><span>${fmt(sale.subtotal)}</span></div>
-            ${Number(sale.discount_amount || 0) > 0 ? `<div class="tr-row"><span>Discount</span><span>-${fmt(sale.discount_amount)}</span></div>` : ''}
+            ${Number(sale.premium_discount_amount || 0) > 0 ? `<div class="tr-row"><span>Premium Discount (${Number(sale.premium_discount_pct || 10)}%)</span><span>-${fmt(sale.premium_discount_amount)}</span></div>` : ''}
+            ${Number(sale.discount_amount || 0) > Number(sale.premium_discount_amount || 0) ? `<div class="tr-row"><span>Extra Discount</span><span>-${fmt(Number(sale.discount_amount) - Number(sale.premium_discount_amount || 0))}</span></div>` : ''}
             <div class="tr-row tr-bold" style="font-size:13px;margin-top:3px;"><span>NET TOTAL</span><span>${fmt(sale.total_amount)}</span></div>
             <div class="tr-row" style="margin-top:3px;"><span>Payment</span><span>${esc(paymentText)}</span></div>
             ${cashBlock}
@@ -793,12 +881,42 @@
         }
     });
 
-    // Optional Customer Selector (live search via /api/v1/customers)
-    let selectedCustomer = null;
+    // Optional Customer Selector & Premium Membership (live search via /api/intellishop/customers)
     let customerSearchTimer = null;
+    let premPayBox = null;
+    let newCustPremPayBox = null;
+
+    function closePremiumForm() {
+        if (premiumFormEl) premiumFormEl.style.display = 'none';
+        premPayBox?.reset();
+        if (premiumErrorEl) {
+            premiumErrorEl.style.display = 'none';
+            premiumErrorEl.textContent = '';
+        }
+    }
+
+    function openPremiumForm() {
+        if (!premiumFormEl || !selectedCustomer) return;
+        closeQuickRegister();
+        if (premiumFormTitleEl) {
+            premiumFormTitleEl.innerHTML = selectedCustomer.is_active_premium
+                ? `&#9733; Renew Premium Membership (${defaultPremiumDiscountPct}% Off)`
+                : `&#9733; Register Premium Member (${defaultPremiumDiscountPct}% Off)`;
+        }
+        if (premiumErrorEl) {
+            premiumErrorEl.style.display = 'none';
+            premiumErrorEl.textContent = '';
+        }
+        premiumFormEl.style.display = 'block';
+        premPayBox?.reset();
+        document.getElementById('pos-prem-cash-received')?.focus();
+    }
 
     function closeQuickRegister() {
         if (customerQuickForm) customerQuickForm.style.display = 'none';
+        if (newCustPremiumChk) newCustPremiumChk.checked = false;
+        if (newCustPremiumFields) newCustPremiumFields.style.display = 'none';
+        newCustPremPayBox?.reset();
         if (newCustErrorEl) {
             newCustErrorEl.style.display = 'none';
             newCustErrorEl.textContent = '';
@@ -807,12 +925,16 @@
 
     function openQuickRegister(prefillQuery) {
         if (!customerQuickForm) return;
+        closePremiumForm();
         if (customerResultsEl) customerResultsEl.classList.remove('is-open');
         const q = String(prefillQuery || '').trim();
         const looksLikePhone = q.length >= 3 && /^[+\d\s\-()]+$/.test(q);
         if (newCustNameIn) newCustNameIn.value = looksLikePhone ? '' : q;
         if (newCustPhoneIn) newCustPhoneIn.value = looksLikePhone ? q : '';
         if (newCustEmailIn) newCustEmailIn.value = '';
+        if (newCustPremiumChk) newCustPremiumChk.checked = false;
+        if (newCustPremiumFields) newCustPremiumFields.style.display = 'none';
+        newCustPremPayBox?.reset();
         if (newCustErrorEl) {
             newCustErrorEl.style.display = 'none';
             newCustErrorEl.textContent = '';
@@ -825,22 +947,35 @@
     function selectCustomer(c) {
         selectedCustomer = c;
         closeQuickRegister();
+        closePremiumForm();
         if (customerIdIn) customerIdIn.value = String(c.id);
         if (customerPillNameEl) customerPillNameEl.textContent = c.name || `Customer #${c.id}`;
+        const isPrem = Boolean(c.is_active_premium);
+        if (customerPremiumBadgeEl) {
+            customerPremiumBadgeEl.style.display = isPrem ? 'inline-flex' : 'none';
+        }
+        if (openPremiumBtn) {
+            openPremiumBtn.innerHTML = isPrem ? '&#9733; Renew' : '&#9733; Make Premium';
+        }
         if (customerPillMetaEl) {
             const parts = [];
             if (c.phone) parts.push(c.phone);
             parts.push(`${Number(c.loyalty_points || 0)} pts`);
+            if (isPrem && c.premium_expires_at) {
+                parts.push(`Premium until ${String(c.premium_expires_at).slice(0, 10)}`);
+            }
             customerPillMetaEl.textContent = parts.join(' • ');
         }
         if (customerInputBox) customerInputBox.style.display = 'none';
         if (customerSelectedEl) customerSelectedEl.style.display = 'flex';
         if (customerResultsEl) customerResultsEl.classList.remove('is-open');
+        renderCart();
     }
 
     function clearSelectedCustomer() {
         selectedCustomer = null;
         closeQuickRegister();
+        closePremiumForm();
         if (customerIdIn) customerIdIn.value = '';
         if (customerSearchIn) customerSearchIn.value = '';
         if (customerSelectedEl) customerSelectedEl.style.display = 'none';
@@ -849,13 +984,14 @@
             customerResultsEl.innerHTML = '';
             customerResultsEl.classList.remove('is-open');
         }
+        renderCart();
     }
 
     async function fetchCustomers(query) {
         if (!customerResultsEl) return;
         try {
             const q = String(query || '').trim();
-            const url = `/api/v1/customers?per_page=8&search=${encodeURIComponent(q)}`;
+            const url = `/api/intellishop/customers?per_page=8&search=${encodeURIComponent(q)}`;
             const res = await fetch(url, {
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
@@ -883,8 +1019,11 @@
             customerResultsEl.innerHTML = rows.map((c) => `
                 <button type="button" class="pos-customer-option" data-cid="${c.id}">
                     <span>
-                        <div style="font-weight:600;">${esc(c.name)}</div>
-                        <div style="font-size:0.72rem;color:#64748b;">${esc(c.phone || c.email || 'No phone')}</div>
+                        <div style="font-weight:600;display:flex;align-items:center;gap:5px;">
+                            ${esc(c.name)}
+                            ${c.is_active_premium ? '<span class="pos-premium-badge">&#9733; PREMIUM -10%</span>' : ''}
+                        </div>
+                        <div style="font-size:0.72rem;color:#64748b;">${esc(c.phone || c.email || 'No phone')}${c.is_active_premium && c.premium_expires_at ? ` &bull; Valid until ${esc(String(c.premium_expires_at).slice(0, 10))}` : ''}</div>
                     </span>
                     <span class="pos-customer-pts">${Number(c.loyalty_points || 0)} pts</span>
                 </button>
@@ -904,6 +1043,14 @@
     }
 
     async function saveQuickCustomer() {
+        if (newCustPremPayBox && !newCustPremPayBox.canSubmit()) {
+            if (newCustErrorEl) {
+                newCustErrorEl.textContent = 'Enter sufficient Cash Received before activating Premium membership.';
+                newCustErrorEl.style.display = 'block';
+            }
+            document.getElementById('pos-new-prem-cash-received')?.focus();
+            return;
+        }
         const name = (newCustNameIn?.value || '').trim();
         const phone = (newCustPhoneIn?.value || '').trim();
         const email = (newCustEmailIn?.value || '').trim();
@@ -916,6 +1063,30 @@
             return;
         }
 
+        const enrollPremium = Boolean(newCustPremiumChk?.checked);
+        const newCustCashSummary = enrollPremium ? newCustPremPayBox?.getCashSummary() : null;
+        const bodyPayload = {
+            name,
+            phone,
+            email: email || null,
+            branch_id: Number(branchSel.value),
+        };
+        if (enrollPremium) {
+            const days = parseInt(newCustPremiumDaysIn?.value || '30', 10);
+            const fee = Number(newCustPremiumFeeIn?.value || '0');
+            if (!days || days < 1 || !fee || fee <= 0) {
+                if (newCustErrorEl) {
+                    newCustErrorEl.textContent = 'Enter a valid Premium duration (days) and membership fee (> ৳0).';
+                    newCustErrorEl.style.display = 'block';
+                }
+                return;
+            }
+            bodyPayload.enroll_premium = true;
+            bodyPayload.duration_days = days;
+            bodyPayload.fee_paid = fee;
+            bodyPayload.payment_method = newCustPremiumPaymentSel?.value || 'cash';
+        }
+
         if (newCustErrorEl) newCustErrorEl.style.display = 'none';
         const origLabel = newCustSaveBtn?.textContent || 'Save & Attach';
         if (newCustSaveBtn) {
@@ -924,7 +1095,7 @@
         }
 
         try {
-            const res = await fetch('/api/v1/pos/customers', {
+            const res = await fetch('/api/intellishop/pos/customers', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -932,7 +1103,7 @@
                     'X-CSRF-TOKEN': csrf,
                     'X-Requested-With': 'XMLHttpRequest',
                 },
-                body: JSON.stringify({ name, phone, email: email || null }),
+                body: JSON.stringify(bodyPayload),
                 credentials: 'same-origin',
             });
             const json = await res.json();
@@ -946,7 +1117,10 @@
             }
 
             selectCustomer(json.data);
-            window.IntelliShopUX?.toast(json.message || 'Customer registered and attached.', 'success', 2400);
+            const changeNote = newCustCashSummary?.isCash && newCustCashSummary.change > 0
+                ? ` Change Due: ${fmt(newCustCashSummary.change)}.`
+                : '';
+            window.IntelliShopUX?.toast((json.message || 'Customer registered and attached.') + changeNote, 'success', 2800);
             scanInput.focus();
         } catch (err) {
             if (newCustErrorEl) {
@@ -955,11 +1129,144 @@
             }
         } finally {
             if (newCustSaveBtn) {
-                newCustSaveBtn.disabled = false;
                 newCustSaveBtn.textContent = origLabel;
             }
+            newCustPremPayBox?.update();
         }
     }
+
+    premPayBox = window.IntelliShopPaymentBox?.bind({
+        paymentSelect: premiumPaymentSel,
+        totalEl: document.getElementById('pos-prem-pay-total'),
+        cashBox: document.getElementById('pos-prem-cash-box'),
+        cashInput: document.getElementById('pos-prem-cash-received'),
+        changeLine: document.getElementById('pos-prem-change-line'),
+        changeAmountEl: document.getElementById('pos-prem-change-amount'),
+        submitBtn: premiumSaveBtn,
+        getTotal: () => Number(premiumFeeIn?.value || 0),
+        isBaseReady: () => Boolean(selectedCustomer) && parseInt(premiumDaysIn?.value || '0', 10) >= 1 && Number(premiumFeeIn?.value || 0) > 0,
+        readyTitle: 'Collect fee and activate Premium membership',
+        emptyTitle: 'Enter a valid duration and membership fee.',
+    });
+
+    newCustPremPayBox = window.IntelliShopPaymentBox?.bind({
+        paymentSelect: newCustPremiumPaymentSel,
+        totalEl: document.getElementById('pos-new-prem-pay-total'),
+        cashBox: document.getElementById('pos-new-prem-cash-box'),
+        cashInput: document.getElementById('pos-new-prem-cash-received'),
+        changeLine: document.getElementById('pos-new-prem-change-line'),
+        changeAmountEl: document.getElementById('pos-new-prem-change-amount'),
+        submitBtn: newCustSaveBtn,
+        getTotal: () => Number(newCustPremiumFeeIn?.value || 0),
+        isPaymentRequired: () => Boolean(newCustPremiumChk?.checked),
+        isBaseReady: () => {
+            if (!newCustPremiumChk?.checked) return true;
+            return parseInt(newCustPremiumDaysIn?.value || '0', 10) >= 1 && Number(newCustPremiumFeeIn?.value || 0) > 0;
+        },
+        readyTitle: 'Save customer and attach to sale',
+        emptyTitle: 'Enter a valid Premium duration and fee.',
+    });
+
+    async function savePremiumEnrollment() {
+        if (!selectedCustomer) return;
+        if (premPayBox && !premPayBox.canSubmit()) return;
+        const durationDays = parseInt(premiumDaysIn?.value || '30', 10);
+        const feePaid = Number(premiumFeeIn?.value || '0');
+        const paymentMethod = premiumPaymentSel?.value || 'cash';
+        const cashSummary = premPayBox?.getCashSummary();
+
+        if (!durationDays || durationDays < 1 || !feePaid || feePaid <= 0) {
+            if (premiumErrorEl) {
+                premiumErrorEl.textContent = 'Enter a valid duration (days) and positive membership fee.';
+                premiumErrorEl.style.display = 'block';
+            }
+            return;
+        }
+
+        if (premiumErrorEl) premiumErrorEl.style.display = 'none';
+        const origLabel = premiumSaveBtn?.textContent || 'Collect Fee & Activate';
+        if (premiumSaveBtn) {
+            premiumSaveBtn.disabled = true;
+            premiumSaveBtn.textContent = 'Activating...';
+        }
+
+        try {
+            const res = await fetch(`/api/intellishop/pos/customers/${selectedCustomer.id}/premium`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify({
+                    plan_code: selectedPremiumPlanCode,
+                    duration_days: durationDays,
+                    fee_paid: feePaid,
+                    payment_method: paymentMethod,
+                    branch_id: Number(branchSel.value),
+                }),
+                credentials: 'same-origin',
+            });
+            const json = await res.json();
+            if (!res.ok) {
+                const firstErr = json.errors ? Object.values(json.errors).flat()[0] : (json.error?.message || json.message);
+                if (premiumErrorEl) {
+                    premiumErrorEl.textContent = firstErr || 'Could not activate Premium membership.';
+                    premiumErrorEl.style.display = 'block';
+                }
+                return;
+            }
+
+            selectCustomer(json.data);
+            beepCheckout();
+            const changeNote = cashSummary?.isCash && cashSummary.change > 0
+                ? ` Change Due: ${fmt(cashSummary.change)}.`
+                : '';
+            window.IntelliShopUX?.toast((json.message || 'Premium membership activated!') + changeNote, 'success', 3600);
+            scanInput.focus();
+        } catch (err) {
+            if (premiumErrorEl) {
+                premiumErrorEl.textContent = 'Network error activating Premium membership.';
+                premiumErrorEl.style.display = 'block';
+            }
+        } finally {
+            if (premiumSaveBtn) {
+                premiumSaveBtn.textContent = origLabel;
+            }
+            premPayBox?.update();
+        }
+    }
+
+    openPremiumBtn?.addEventListener('click', () => {
+        if (premiumFormEl?.style.display === 'block') closePremiumForm();
+        else openPremiumForm();
+    });
+    premiumCancelX?.addEventListener('click', closePremiumForm);
+    premiumCancelBtn?.addEventListener('click', closePremiumForm);
+    premiumSaveBtn?.addEventListener('click', savePremiumEnrollment);
+    premiumDaysIn?.addEventListener('input', () => premPayBox?.update());
+    premiumFeeIn?.addEventListener('input', () => premPayBox?.update());
+
+    premiumPlanGridEl?.querySelectorAll('.pos-premium-plan-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            premiumPlanGridEl.querySelectorAll('.pos-premium-plan-btn').forEach((b) => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            selectedPremiumPlanCode = btn.getAttribute('data-plan-code') || 'custom';
+            if (premiumDaysIn) premiumDaysIn.value = btn.getAttribute('data-plan-days') || '30';
+            if (premiumFeeIn) premiumFeeIn.value = btn.getAttribute('data-plan-fee') || '500';
+            premPayBox?.update();
+        });
+    });
+
+    newCustPremiumChk?.addEventListener('change', () => {
+        if (newCustPremiumFields) {
+            newCustPremiumFields.style.display = newCustPremiumChk.checked ? 'block' : 'none';
+        }
+        newCustPremPayBox?.reset();
+    });
+    newCustPremiumDaysIn?.addEventListener('input', () => newCustPremPayBox?.update());
+    newCustPremiumFeeIn?.addEventListener('input', () => newCustPremPayBox?.update());
 
     newCustSaveBtn?.addEventListener('click', saveQuickCustomer);
     newCustCancelX?.addEventListener('click', closeQuickRegister);
@@ -1003,14 +1310,6 @@
     discountIn.addEventListener('input', renderCart);
     paymentSel.addEventListener('change', updateChangeDue);
     cashReceivedIn.addEventListener('input', updateChangeDue);
-
-    document.querySelectorAll('[data-cash]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const val = btn.getAttribute('data-cash');
-            cashReceivedIn.value = val === 'exact' ? Math.ceil(currentTotal) : val;
-            updateChangeDue();
-        });
-    });
 
     printReceiptBtn.addEventListener('click', () => window.print());
 
@@ -1101,7 +1400,14 @@
     }
 
     checkoutBtn.addEventListener('click', async () => {
-        if (cart.size === 0) return;
+        if (!canCompleteSale()) {
+            if (cart.size > 0 && paymentSel.value === 'cash' && !hasSufficientCash()) {
+                beepError();
+                window.IntelliShopUX?.toast(`Please enter at least ${fmt(currentTotal)} in Cash Received.`, 'error');
+                cashReceivedIn.focus();
+            }
+            return;
+        }
 
         const payload = {
             branch_id: Number(branchSel.value),
@@ -1121,7 +1427,7 @@
         checkoutBtn.innerHTML = '<span class="is-spinner"></span>Recording Sale...';
 
         try {
-            const res = await fetch('/api/v1/pos/sales', {
+            const res = await fetch('/api/intellishop/pos/sales', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1154,7 +1460,7 @@
             buildThermalReceipt(sale, data.items || [], paidAmount, changeAmount);
             receiptTitle.textContent = `✓ ${sale.invoice_no} — ${fmt(sale.total_amount)}`;
             const custLine = sale.customer_name
-                ? `<div style="margin-top:4px;">Customer: <strong>${esc(sale.customer_name)}</strong>${Number(sale.loyalty_points_earned || 0) > 0 ? ` &bull; +${Number(sale.loyalty_points_earned)} loyalty pts (Total: ${Number(sale.customer_loyalty_points || 0)} pts)` : ''}</div>`
+                ? `<div style="margin-top:4px;">Customer: <strong>${esc(sale.customer_name)}</strong>${sale.customer_is_premium ? ` <span class="pos-premium-badge">&#9733; PREMIUM -${Number(sale.premium_discount_pct || 10)}% (-${fmt(sale.premium_discount_amount || 0)})</span>` : ''}${Number(sale.loyalty_points_earned || 0) > 0 ? ` &bull; +${Number(sale.loyalty_points_earned)} loyalty pts (Total: ${Number(sale.customer_loyalty_points || 0)} pts)` : ''}</div>`
                 : '';
             receiptDetails.innerHTML = (data.items || []).map((it) =>
                 `<div>${esc(it.name)} &times; ${it.quantity} &bull; Stock: <strong>${it.stock_before} &rarr; ${it.stock_after}</strong></div>`
@@ -1190,8 +1496,8 @@
             beepError();
             window.IntelliShopUX?.toast('Network error submitting POS sale.', 'error');
         } finally {
-            checkoutBtn.disabled = cart.size === 0;
             checkoutBtn.textContent = origText;
+            updateCheckoutButton();
         }
     });
 

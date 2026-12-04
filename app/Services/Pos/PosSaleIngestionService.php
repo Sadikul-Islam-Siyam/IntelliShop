@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\User;
+use App\Services\CustomerMembershipService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,14 +21,17 @@ use Illuminate\Validation\ValidationException;
  * PosSaleIngestionService
  *
  * Canonical atomic checkout & data-in pipeline for physical POS machines
- * and the Virtual POS Simulator. Calculates totals, inserts walk-in sales
- * (no customer account required), and deducts branch inventory + FEFO batches.
+ * and the Virtual POS Simulator. Calculates totals, enforces automatic 10%
+ * Premium Member special discount, inserts sales, and deducts branch inventory + FEFO batches.
  */
 class PosSaleIngestionService
 {
     public function __construct(
-        protected InventoryService $inventoryService
-    ) {}
+        protected InventoryService $inventoryService,
+        protected ?CustomerMembershipService $membershipService = null
+    ) {
+        $this->membershipService = $membershipService ?? app(CustomerMembershipService::class);
+    }
 
     /**
      * Ingest a completed POS sale, calculate totals, and deduct branch stock atomically.
@@ -139,7 +143,26 @@ class PosSaleIngestionService
             }
             unset($line);
 
-            $totalDiscount = min($subtotal, round($itemDiscountTotal + $orderDiscount, 2));
+            $customerId = !empty($payload['customer_id']) ? (int) $payload['customer_id'] : null;
+            $customerBeforePoints = null;
+            $customerModel = null;
+            if ($customerId) {
+                $customerModel = Customer::find($customerId);
+                if ($customerModel) {
+                    $customerBeforePoints = (int) ($customerModel->loyalty_points ?? 0);
+                } else {
+                    $customerId = null;
+                }
+            }
+
+            // Automatically grant the Premium Member special discount (default 10%) for active Premium customers
+            $isActivePremium = $customerModel ? $customerModel->isActivePremium() : false;
+            $premiumDiscountPct = $isActivePremium ? $this->membershipService->discountPercent() : 0.0;
+            $premiumDiscountAmount = $isActivePremium
+                ? round(max(0.0, $subtotal - $itemDiscountTotal) * ($premiumDiscountPct / 100), 2)
+                : 0.0;
+
+            $totalDiscount = min($subtotal, round($itemDiscountTotal + $premiumDiscountAmount + $orderDiscount, 2));
             $taxableAmount = max(0.0, round($subtotal - $totalDiscount, 2));
             $taxAmount = round($taxableAmount * ($taxRate / 100), 2);
             $totalAmount = round($taxableAmount + $taxAmount, 2);
@@ -158,18 +181,6 @@ class PosSaleIngestionService
                     'status' => 'active',
                 ]);
                 $resolvedCashierId = $posUser->id;
-            }
-
-            $customerId = !empty($payload['customer_id']) ? (int) $payload['customer_id'] : null;
-            $customerBeforePoints = null;
-            $customerModel = null;
-            if ($customerId) {
-                $customerModel = Customer::find($customerId);
-                if ($customerModel) {
-                    $customerBeforePoints = (int) ($customerModel->loyalty_points ?? 0);
-                } else {
-                    $customerId = null;
-                }
             }
 
             $sale = Sale::create([
@@ -248,6 +259,9 @@ class PosSaleIngestionService
                     'branch_name' => $branch->name,
                     'customer_id' => $customerId,
                     'customer_name' => $customerModel?->name,
+                    'customer_is_premium' => $isActivePremium,
+                    'premium_discount_pct' => $premiumDiscountPct,
+                    'premium_discount_amount' => $premiumDiscountAmount,
                     'loyalty_points_earned' => $pointsEarned,
                     'customer_loyalty_points' => $customerAfterPoints,
                     'sale_date' => $sale->sale_date?->toDateTimeString(),
