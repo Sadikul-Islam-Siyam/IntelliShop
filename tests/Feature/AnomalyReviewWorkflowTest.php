@@ -84,7 +84,7 @@ class AnomalyReviewWorkflowTest extends TestCase
     {
         $this->actingAs($this->branchManager);
 
-        $res = $this->getJson("/api/v1/anomalies/{$this->anomaly->id}");
+        $res = $this->getJson("/api/intellishop/anomalies/{$this->anomaly->id}");
         $res->assertStatus(200);
         $res->assertJsonPath('context.stock_out_detected', true);
         $res->assertJsonPath('context.has_active_discount', true);
@@ -99,7 +99,7 @@ class AnomalyReviewWorkflowTest extends TestCase
         $this->actingAs($this->branchManager);
 
         // 1. Acknowledge
-        $ackRes = $this->postJson("/api/v1/anomalies/{$this->anomaly->id}/review", [
+        $ackRes = $this->postJson("/api/intellishop/anomalies/{$this->anomaly->id}/review", [
             'action' => 'acknowledge',
             'notes' => 'Investigating POS receipts for bulk order.',
         ]);
@@ -107,7 +107,7 @@ class AnomalyReviewWorkflowTest extends TestCase
         $this->assertEquals('acknowledged', $this->anomaly->fresh()->status);
 
         // 2. Explain
-        $expRes = $this->postJson("/api/v1/anomalies/{$this->anomaly->id}/review", [
+        $expRes = $this->postJson("/api/intellishop/anomalies/{$this->anomaly->id}/review", [
             'action' => 'explain',
             'notes' => 'Explained by 20% Weekend Hydration Promo and corporate event purchase.',
         ]);
@@ -116,7 +116,7 @@ class AnomalyReviewWorkflowTest extends TestCase
         $this->assertStringContainsString('Hydration Promo', (string) $this->anomaly->fresh()->notes);
 
         // 3. Dismiss
-        $disRes = $this->postJson("/api/v1/anomalies/{$this->anomaly->id}/review", [
+        $disRes = $this->postJson("/api/intellishop/anomalies/{$this->anomaly->id}/review", [
             'action' => 'dismiss',
             'notes' => 'False alarm dismissed after verification.',
         ]);
