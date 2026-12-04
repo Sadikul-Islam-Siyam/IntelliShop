@@ -127,7 +127,7 @@ class MarketBasketAnalysisTest extends TestCase
             'generated_at' => now(),
         ]);
 
-        $res = $this->getJson("/api/v1/crosssell/{$this->productA->id}");
+        $res = $this->getJson("/api/intellishop/crosssell/{$this->productA->id}");
         $res->assertStatus(200);
         $res->assertJsonStructure([
             'product' => ['id', 'name'],
@@ -147,14 +147,14 @@ class MarketBasketAnalysisTest extends TestCase
 
         $this->createCompletedSale([$this->productA, $this->productB]);
 
-        $runRes = $this->postJson('/api/v1/basket/run', [
+        $runRes = $this->postJson('/api/intellishop/basket/run', [
             'min_support' => 0.1,
             'min_confidence' => 0.1,
             'min_lift' => 0.5,
         ]);
         $runRes->assertStatus(200);
 
-        $listRes = $this->getJson('/api/v1/basket/rules');
+        $listRes = $this->getJson('/api/intellishop/basket/rules');
         $listRes->assertStatus(200);
     }
 
