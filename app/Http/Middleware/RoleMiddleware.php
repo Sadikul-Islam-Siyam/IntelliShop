@@ -16,8 +16,9 @@ class RoleMiddleware
      */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
-        // Ensure the incoming request is from an authenticated user
-        if (!auth()->check()) {
+        // Ensure the incoming request is from an authenticated active user (supports session & Sanctum Bearer tokens)
+        $user = $request->user();
+        if (!$user || !$user->isActive()) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([
                     'error' => [
@@ -29,8 +30,6 @@ class RoleMiddleware
 
             return redirect()->guest('/login');
         }
-
-        $user = $request->user();
 
         // When no explicit roles are provided, check the dynamic route parameter
         if (empty($roles)) {

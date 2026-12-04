@@ -31,14 +31,20 @@
 
         <div class="history-toolbar">
             <form method="GET" action="{{ route('customers.history.index') }}" class="d-flex align-items-center gap-2 flex-wrap">
-                <label for="customer_id" class="small fw-bold text-uppercase text-muted">Customer:</label>
-                <select name="customer_id" id="customer_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                    @foreach($customers as $c)
-                        <option value="{{ $c->id }}" @selected($customer && $c->id === $customer->id)>
-                            {{ $c->name }} ({{ $c->email ?: $c->phone ?: 'ID #' . $c->id }})
-                        </option>
-                    @endforeach
-                </select>
+                <label for="customer_search" class="small fw-bold text-uppercase text-muted">Customer:</label>
+                <div class="is-combobox" data-combobox="customers" data-autosubmit="1" style="width:280px;">
+                    <input type="hidden" name="customer_id" id="customer_id" value="{{ $customer?->id ?? '' }}">
+                    <input
+                        type="text"
+                        id="customer_search"
+                        class="is-combobox-input"
+                        value="{{ $customer ? ($customer->name . ($customer->email ? ' (' . $customer->email . ')' : '')) : '' }}"
+                        placeholder="Search customer by name, email, or phone..."
+                        autocomplete="off"
+                    >
+                    <span class="is-combobox-caret">&#9662;</span>
+                    <div class="is-combobox-menu"></div>
+                </div>
             </form>
 
             @if($customer)
@@ -47,7 +53,7 @@
                     <span class="meta-pill">Loyalty Points: {{ number_format($customer->loyalty_points) }}</span>
                     <span class="meta-pill">Orders: {{ number_format($totalOrders) }}</span>
                     <span class="meta-pill">Items Purchased: {{ number_format($totalItems) }}</span>
-                    <span class="meta-pill">Total Spent: ${{ number_format($totalSpent, 2) }}</span>
+                    <span class="meta-pill">Total Spent: ৳{{ number_format($totalSpent, 2) }}</span>
                 </div>
             @endif
         </div>
@@ -78,14 +84,14 @@
                                         @foreach($sale->items as $item)
                                             <span class="item-chip">
                                                 <strong>{{ $item->product?->name ?? 'Product #' . $item->product_id }}</strong>
-                                                &times; {{ $item->quantity }} (${{ number_format((float) $item->subtotal, 2) }})
+                                                &times; {{ $item->quantity }} (৳{{ number_format((float) $item->subtotal, 2) }})
                                             </span>
                                         @endforeach
                                     </div>
                                 </td>
                                 <td class="text-capitalize">{{ str_replace('_', ' ', $sale->payment_method ?? 'cash') }}</td>
-                                <td>${{ number_format((float) $sale->discount_amount, 2) }}</td>
-                                <td class="fw-bold">${{ number_format((float) $sale->total_amount, 2) }}</td>
+                                <td>৳{{ number_format((float) $sale->discount_amount, 2) }}</td>
+                                <td class="fw-bold">৳{{ number_format((float) $sale->total_amount, 2) }}</td>
                                 <td><span class="status-completed">{{ $sale->status }}</span></td>
                             </tr>
                         @empty

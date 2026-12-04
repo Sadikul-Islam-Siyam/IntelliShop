@@ -18,23 +18,13 @@ class CycleCountController extends Controller
 
     public function index(Request $request): View
     {
-        $query = CycleCount::with(['product', 'branch', 'batch', 'countedBy', 'reviewedBy'])
-            ->latest('id');
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
-        }
-
-        if ($request->filled('branch_id')) {
-            $query->where('branch_id', (int) $request->input('branch_id'));
-        }
-
-        $cycleCounts = $query->paginate(20)->withQueryString();
-        $branches = Branch::all();
+        $cycleCounts = $this->reconciliationService
+            ->paginate($request->only(['status', 'branch_id']), 20)
+            ->withQueryString();
 
         return view('cycle_counts.index', [
             'cycleCounts' => $cycleCounts,
-            'branches' => $branches,
+            'branches' => Branch::all(),
             'selectedStatus' => $request->input('status'),
             'selectedBranch' => $request->input('branch_id'),
         ]);

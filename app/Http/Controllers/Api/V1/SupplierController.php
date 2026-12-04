@@ -7,26 +7,24 @@ use App\Http\Requests\Suppliers\StoreSupplierRequest;
 use App\Http\Requests\Suppliers\UpdateSupplierRequest;
 use App\Http\Resources\SupplierResource;
 use App\Models\Supplier;
-use App\Services\AuditLogger;
+use App\Services\SupplierService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class SupplierController extends Controller
 {
+    public function __construct(
+        protected SupplierService $supplierService
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
-        $query = Supplier::query()->orderBy('name');
-        if (!$request->user()->hasPermission('suppliers.manage')) {
-            $query->where('status', 'active');
-        }
-        if ($search = trim((string) $request->query('search', ''))) {
-            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
-                ->orWhere('contact_person', 'like', "%{$search}%")
-                ->orWhere('email', 'like', "%{$search}%"));
-        }
-
-        $suppliers = $query->paginate(min(max((int) $request->query('per_page', 20), 1), 100));
+        $suppliers = $this->supplierService->paginate(
+            $request->user(),
+            $request->only(['search', 'status']),
+            (int) $request->query('per_page', 20)
+        );
 
         return response()->json([
             'data' => SupplierResource::collection($suppliers->items()),
@@ -41,33 +39,29 @@ class SupplierController extends Controller
 
     public function store(StoreSupplierRequest $request): JsonResponse
     {
-        $supplier = Supplier::create($request->validated());
-        AuditLogger::log($request->user()->id, 'suppliers.create', 'suppliers', $supplier->id, $supplier->only(['name', 'email']));
+        $supplier = $this->supplierService->create($request->validated(), $request->user()->id);
 
         return response()->json(['data' => new SupplierResource($supplier)], Response::HTTP_CREATED);
     }
 
     public function show(Request $request, Supplier $supplier): JsonResponse
     {
-        abort_unless($request->user()->hasPermission('suppliers.manage') || $supplier->status === 'active', Response::HTTP_NOT_FOUND);
+        $this->supplierService->authorizeView($request->user(), $supplier);
 
         return response()->json(['data' => new SupplierResource($supplier)]);
     }
 
     public function update(UpdateSupplierRequest $request, Supplier $supplier): JsonResponse
     {
-        $supplier->fill($request->validated())->save();
-        AuditLogger::log($request->user()->id, 'suppliers.update', 'suppliers', $supplier->id, $request->validated());
+        $updated = $this->supplierService->update($supplier, $request->validated(), $request->user()->id);
 
-        return response()->json(['data' => new SupplierResource($supplier)]);
+        return response()->json(['data' => new SupplierResource($updated)]);
     }
 
     public function destroy(Request $request, Supplier $supplier): JsonResponse
     {
-        abort_unless($request->user()->hasPermission('suppliers.manage'), Response::HTTP_FORBIDDEN);
-        $supplier->update(['status' => 'inactive']);
-        AuditLogger::log($request->user()->id, 'suppliers.deactivate', 'suppliers', $supplier->id, ['status' => 'inactive']);
+        $deactivated = $this->supplierService->deactivate($supplier, $request->user());
 
-        return response()->json(['data' => new SupplierResource($supplier)]);
+        return response()->json(['data' => new SupplierResource($deactivated)]);
     }
 }

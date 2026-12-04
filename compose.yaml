@@ -20,7 +20,9 @@ services:
       DB_USERNAME: ${DB_USERNAME:-app_user}
       DB_PASSWORD: ${DB_PASSWORD:-local_dev_password}
       DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-local_root_password}
+      MYSQL_ATTR_SSL_CA: ""
       ANALYTICS_SERVICE_URL: http://analytics:8001
+      PHP_CLI_SERVER_WORKERS: "8"
     depends_on:
       mysql:
         condition: service_healthy
@@ -30,10 +32,16 @@ services:
       - sh
       - -lc
       - |
+        set -e
         if [ ! -f .env ]; then cp .env.example .env; fi
         mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache bootstrap/cache
         chmod -R 777 storage bootstrap/cache 2>/dev/null || true
-        if [ ! -f vendor/autoload.php ]; then composer install --no-interaction --prefer-dist; fi
+        rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
+        LOCK_HASH=$$(sha256sum composer.lock | awk '{print $$1}')
+        if [ ! -f vendor/autoload.php ] || [ ! -f vendor/.composer.lock.sha256 ] || [ "$$(cat vendor/.composer.lock.sha256)" != "$$LOCK_HASH" ]; then
+          composer install --no-interaction --prefer-dist
+          echo "$$LOCK_HASH" > vendor/.composer.lock.sha256
+        fi
         if ! grep -q '^APP_KEY=base64:' .env; then php artisan key:generate --force; fi
         php artisan storage:link --quiet 2>/dev/null || true
         echo "Waiting for MySQL database connection..."
@@ -43,15 +51,17 @@ services:
         php -r "try { (new PDO('mysql:host=mysql;port=3306', 'root', getenv('DB_ROOT_PASSWORD')))->query('CREATE DATABASE IF NOT EXISTS ' . getenv('DB_DATABASE') . '_testing; GRANT ALL PRIVILEGES ON ' . getenv('DB_DATABASE') . '_testing.* TO \'' . getenv('DB_USERNAME') . '\'@\'%\'; FLUSH PRIVILEGES;'); } catch (\Throwable) {}"
         echo "Database connected. Running migrations and seeders..."
         php artisan migrate --force
-        php artisan db:seed --force
+        php artisan intellishop:import-local-dataset
         echo ""
         echo "=========================================================="
-        echo "  🛒  IntelliShop running on: http://localhost:8000"
+        echo "  🛒  IntelliShop running on:  http://localhost:8000"
+        echo "  🔌  REST API (Sanctum):      http://localhost:8000/api/intellishop"
         echo "  📊  Analytics API running on: http://localhost:8001/health"
         echo "  🗄️  phpMyAdmin running on:    http://localhost:8085"
         echo "=========================================================="
         echo ""
-        php artisan serve --host=0.0.0.0 --port=8000
+        printf "opcache.enable_cli=1\nopcache.revalidate_freq=2\nopcache.memory_consumption=128\nopcache.max_accelerated_files=10000\n" > /usr/local/etc/php/conf.d/99-opcache-cli.ini 2>/dev/null || true
+        php artisan serve --host=0.0.0.0 --port=8000 --no-reload
 
   analytics:
     image: python:3.12-slim

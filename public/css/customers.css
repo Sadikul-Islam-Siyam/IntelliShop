@@ -1,0 +1,144 @@
+.cust-premium-btn {
+    border: 1px solid #f59e0b !important;
+    background: #fffbeb !important;
+    color: #b45309 !important;
+    font-weight: 700 !important;
+}
+
+.cust-premium-btn:hover {
+    background: #fef3c7 !important;
+}
+
+.cust-prem-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 1200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.cust-prem-backdrop.is-open {
+    display: flex;
+}
+
+.cust-prem-modal {
+    width: 100%;
+    max-width: 460px;
+    background: #fff;
+    border: 1px solid #fde68a;
+    border-radius: 14px;
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+    overflow: hidden;
+}
+
+.cust-prem-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    background: #fffbeb;
+    border-bottom: 1px solid #fde68a;
+}
+
+.cust-prem-title {
+    color: #92400e;
+    font-size: 0.96rem;
+}
+
+.cust-prem-sub {
+    font-size: 0.78rem;
+    color: #78350f;
+    margin-top: 2px;
+}
+
+.cust-prem-body {
+    padding: 16px 18px;
+}
+
+.cust-prem-note {
+    font-size: 0.78rem;
+    color: #475569;
+}
+
+.cust-prem-plans {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 10px 0 14px;
+}
+
+.cust-prem-plan {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #fff;
+    color: #334155;
+    font-size: 0.8rem;
+    cursor: pointer;
+    text-align: left;
+}
+
+.cust-prem-plan strong {
+    color: #b45309;
+    font-size: 0.9rem;
+}
+
+.cust-prem-plan.is-active {
+    border-color: #d97706;
+    background: #fffbeb;
+    box-shadow: 0 0 0 1px #d97706;
+}
+
+.cust-prem-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.cust-prem-grid label {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 4px;
+}
+
+.cust-prem-error {
+    display: none;
+    margin-bottom: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 0.8rem;
+}
+
+.cust-prem-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+
+.cust-prem-save-btn {
+    background: #d97706 !important;
+    border-color: #d97706 !important;
+    color: #fff !important;
+    font-weight: 700 !important;
+}
+
+.cust-prem-save-btn:hover {
+    background: #b45309 !important;
+    border-color: #b45309 !important;
+}

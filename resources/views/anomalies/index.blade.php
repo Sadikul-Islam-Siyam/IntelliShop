@@ -19,11 +19,7 @@
         <div class="card" style="margin-bottom: 1.5rem;">
             <div class="workspace-header">
                 <div>
-                    <h2>Sales Anomaly Detection &amp; Review Workflow</h2>
-                    <p class="welcome-subtitle">
-                        Modified Z-Score (MAD) and Tukey IQR Fences screening.
-                        <strong>Note:</strong> An anomaly alert is a statistical screening signal, not proof of error or fraud.
-                    </p>
+                    <h2>Sales Anomalies</h2>
                 </div>
             </div>
             <form method="GET" action="{{ route('anomalies.index') }}" data-async-form data-async-target="#anomalies-results" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; align-items: flex-end;">
@@ -80,7 +76,9 @@
                             <tr>
                                 <td>{{ $anomaly->detected_date?->format('Y-m-d') }}</td>
                                 <td>
-                                    <strong>{{ $anomaly->product?->name ?? 'Product' }}</strong>
+                                    <button type="button" class="is-product-link" data-product-drawer="{{ $anomaly->product_id }}" data-branch-id="{{ $anomaly->branch_id }}">
+                                        {{ $anomaly->product?->name ?? 'Product' }}
+                                    </button>
                                     <div style="font-size: 0.78rem; color: #64748b;">{{ $anomaly->branch?->name ?? 'Branch' }}</div>
                                 </td>
                                 <td>
@@ -119,6 +117,11 @@
                     </tbody>
                 </table>
             </div>
+            @if(method_exists($anomalies, 'hasPages') && $anomalies->hasPages())
+                <div style="padding: 0.85rem 1.25rem; border-top: 1px solid #e2e8f0;">
+                    {{ $anomalies->links() }}
+                </div>
+            @endif
         </div>
     </main>
     @include('partials.footer')

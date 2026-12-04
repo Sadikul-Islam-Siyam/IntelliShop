@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -151,11 +152,24 @@ class AuthService
     }
 
     /**
-     * Log the user out of the application and invalidate the session.
+     * Issue a Sanctum Personal Access Token for stateless REST API clients.
+     */
+    public function issueApiToken(User $user, string $deviceName = 'api-client'): string
+    {
+        $name = trim($deviceName) !== '' ? mb_substr(trim($deviceName), 0, 100) : 'api-client';
+        $abilities = $user->getPermissions();
+
+        return $user->createToken($name, !empty($abilities) ? $abilities : ['*'])->plainTextToken;
+    }
+
+    /**
+     * Log the user out of the application, revoking the active Sanctum token (if any) and invalidating session.
      */
     public function logout(?Request $request = null): void
     {
-        $userId = Auth::id();
+        $req = $request ?? request();
+        $user = $req?->user('sanctum') ?? $req?->user() ?? Auth::user();
+        $userId = $user?->id;
 
         if ($userId) {
             AuditLogger::log(
@@ -164,14 +178,21 @@ class AuthService
                 'users',
                 $userId,
                 [],
-                $request?->ip() ?? request()->ip()
+                $req?->ip() ?? request()->ip()
             );
         }
 
-        Auth::logout();
+        // Revoke current Sanctum personal access token when authenticated via Bearer token
+        $currentToken = $user?->currentAccessToken();
+        if ($currentToken instanceof PersonalAccessToken) {
+            $currentToken->delete();
+        }
 
-        $req = $request ?? request();
-        if ($req->hasSession()) {
+        if (Auth::guard('web')->check()) {
+            Auth::guard('web')->logout();
+        }
+
+        if ($req && $req->hasSession()) {
             $req->session()->invalidate();
             $req->session()->regenerateToken();
         }

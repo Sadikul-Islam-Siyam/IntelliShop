@@ -4,38 +4,61 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
-use App\Models\ProductPromotion;
+use App\Services\Ai\PromotionDraftService;
 use App\Services\PromotionEngineService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PromotionController extends Controller
 {
-    public function index(Request $request): View
+    public function __construct(
+        protected PromotionEngineService $promotionService,
+        protected PromotionDraftService $draftService
+    ) {}
+
+    public function index(): View
     {
-        $promotions = ProductPromotion::with(['customer', 'product'])
-            ->latest('sent_at')
-            ->paginate(25);
+        $promotions = $this->promotionService->paginateHistory(25);
+        $summary = $this->promotionService->summary();
 
-        $totalSent = ProductPromotion::where('status', 'sent')->count();
-        $totalOpened = ProductPromotion::where('opened', true)->count();
-        $totalCustomers = Customer::whereNotNull('email')->count();
-
-        return view('promotions.index', compact('promotions', 'totalSent', 'totalOpened', 'totalCustomers'));
+        return view('promotions.index', [
+            'promotions' => $promotions,
+            'totalSent' => $summary['total_sent'],
+            'totalOpened' => $summary['total_opened'],
+            'totalCustomers' => $summary['total_customers'],
+        ]);
     }
 
-    public function send(Request $request, PromotionEngineService $service)
+    public function send(Request $request): RedirectResponse
     {
-        $targetCustomer = null;
-        if ($request->filled('customer_id')) {
-            $targetCustomer = Customer::findOrFail($request->input('customer_id'));
-        }
+        @set_time_limit(120);
 
-        $result = $service->run($targetCustomer);
+        $targetCustomer = $request->filled('customer_id')
+            ? Customer::findOrFail((int) $request->input('customer_id'))
+            : null;
+
+        $result = $this->promotionService->run($targetCustomer);
 
         return redirect()->route('promotions.index')->with(
             'success',
-            "Promotions processed: {$result['dispatched_count']} queued/sent, {$result['skipped_count']} customers skipped (no active discount match)."
+            "Promotion dispatch completed: {$result['dispatched_count']} queued, {$result['skipped_count']} skipped."
         );
+    }
+
+    public function aiDraft(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'segment' => ['nullable', 'string', 'max:50'],
+            'goal' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        $draft = $this->draftService->draftCampaign(
+            segment: (string) ($validated['segment'] ?? 'VIP'),
+            goal: $validated['goal'] ?? null
+        );
+
+        return response()->json(['data' => $draft]);
     }
 }

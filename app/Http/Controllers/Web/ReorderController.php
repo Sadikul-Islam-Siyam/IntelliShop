@@ -4,10 +4,8 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
-use App\Models\Product;
-use App\Models\PurchaseOrder;
-use App\Models\PurchaseOrderItem;
 use App\Services\Analytics\StockRiskService;
+use App\Services\RecommendationReviewService;
 use App\Services\ReorderCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +18,8 @@ class ReorderController extends Controller
 {
     public function __construct(
         protected ReorderCalculator $reorderCalculator,
-        protected StockRiskService $stockRiskService
+        protected StockRiskService $stockRiskService,
+        protected RecommendationReviewService $reviewService
     ) {}
 
     /**
@@ -51,8 +50,13 @@ class ReorderController extends Controller
                 Cache::forget($cacheKey);
             }
 
-            $recommendations = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($selectedBranchId) {
-                $this->stockRiskService->ensureBranchPredictions($selectedBranchId);
+            $recommendations = Cache::remember($cacheKey, now()->addMinutes(60), function () use ($selectedBranchId, $request) {
+                $hasPredictions = \App\Models\StockPrediction::query()
+                    ->where('branch_id', $selectedBranchId)
+                    ->exists();
+                if (!$hasPredictions || $request->boolean('refresh') || app()->runningUnitTests()) {
+                    $this->stockRiskService->ensureBranchPredictions($selectedBranchId);
+                }
                 return $this->reorderCalculator->ensureBranchCalculations($selectedBranchId);
             });
         } catch (\Throwable $e) {
@@ -117,7 +121,7 @@ class ReorderController extends Controller
     /**
      * Approve a recommended replenishment order and draft a purchase order.
      */
-    public function approve(Request $request): RedirectResponse
+    public function approve(Request $request): RedirectResponse|\Illuminate\Http\JsonResponse
     {
         $validated = $request->validate([
             'product_id' => 'required|integer|exists:products,id',
@@ -127,33 +131,17 @@ class ReorderController extends Controller
             'unit_price' => 'nullable|numeric|min:0',
         ]);
 
-        $product = Product::findOrFail($validated['product_id']);
-        $branch = Branch::findOrFail($validated['branch_id']);
-        $supplierId = !empty($validated['supplier_id']) ? (int) $validated['supplier_id'] : null;
-        $qty = (int) $validated['quantity'];
-        $unitPrice = (float) ($validated['unit_price'] ?? 0.0);
-        $subtotal = round($qty * $unitPrice, 2);
+        $result = $this->reviewService->approveDirectReorder($validated, $request->user(), $request->ip());
 
-        $purchaseOrder = PurchaseOrder::create([
-            'branch_id' => $branch->id,
-            'supplier_id' => $supplierId,
-            'order_date' => now()->toDateString(),
-            'expected_date' => now()->addDays(7)->toDateString(),
-            'status' => 'pending',
-            'total_amount' => $subtotal,
-            'created_by' => $request->user()?->id,
-            'is_auto_generated' => true,
-        ]);
+        if ($request->wantsJson()) {
+            return response()->json([
+                'message' => $result['message'],
+                'purchase_order_id' => $result['purchase_order']->id,
+                'data' => $result['purchase_order'],
+            ]);
+        }
 
-        PurchaseOrderItem::create([
-            'purchase_order_id' => $purchaseOrder->id,
-            'product_id' => $product->id,
-            'quantity' => $qty,
-            'unit_price' => $unitPrice,
-            'subtotal' => $subtotal,
-        ]);
-
-        return redirect()->back()->with('success', "Purchase order #{$purchaseOrder->id} approved: {$qty} units of {$product->name} at \${$unitPrice}/unit.");
+        return redirect()->back()->with('success', $result['message']);
     }
 }
 

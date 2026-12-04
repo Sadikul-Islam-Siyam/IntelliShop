@@ -62,7 +62,7 @@ class OverstockAlertTest extends TestCase
             'subtotal' => 25.00,
         ]);
 
-        $response = $this->actingAs($analyst)->postJson('/api/v1/overstock/run', [
+        $response = $this->actingAs($analyst)->postJson('/api/intellishop/overstock/run', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
         ]);
@@ -108,7 +108,7 @@ class OverstockAlertTest extends TestCase
             ['quantity_available' => 150, 'quantity_reserved' => 0]
         );
 
-        $runResponse = $this->actingAs($branchManager)->postJson('/api/v1/overstock/run', [
+        $runResponse = $this->actingAs($branchManager)->postJson('/api/intellishop/overstock/run', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
         ]);
@@ -126,9 +126,9 @@ class OverstockAlertTest extends TestCase
             'status' => 'open',
         ]);
 
-        // Verify GET /api/v1/overstock/alerts returns the alert
+        // Verify GET /api/intellishop/overstock/alerts returns the alert
         $alertsResponse = $this->actingAs($branchManager)
-            ->getJson('/api/v1/overstock/alerts?branch_id=' . $branch->id);
+            ->getJson('/api/intellishop/overstock/alerts?branch_id=' . $branch->id);
 
         $alertsResponse->assertOk();
         $alertProductIds = array_column($alertsResponse->json('data'), 'product_id');
@@ -139,12 +139,12 @@ class OverstockAlertTest extends TestCase
             ->get('/overstock?branch_id=' . $branch->id);
 
         $webResponse->assertOk()
-            ->assertSee('Slow-Moving & Overstock Detection')
+            ->assertSee('Overstock & Slow-Moving')
             ->assertSee($product->name)
             ->assertDontSee('<style', false);
 
         // Cashier is forbidden from overstock alerts
-        $this->actingAs($cashier)->getJson('/api/v1/overstock/alerts')->assertForbidden();
+        $this->actingAs($cashier)->getJson('/api/intellishop/overstock/alerts')->assertForbidden();
     }
 }
 

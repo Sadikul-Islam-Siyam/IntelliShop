@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 /**
  * UserService
@@ -104,6 +105,11 @@ class UserService
 
         $user->update($updates);
 
+        // Immediately revoke all API tokens if the user was deactivated
+        if (isset($updates['status']) && $updates['status'] === 'inactive') {
+            $user->tokens()->delete();
+        }
+
         AuditLogger::log(
             $performedBy,
             'users.update',
@@ -120,7 +126,14 @@ class UserService
      */
     public function deactivate(User $user, ?int $performedBy = null): User
     {
+        if ($performedBy !== null && $user->id === $performedBy) {
+            throw ValidationException::withMessages([
+                'status' => ['You cannot deactivate your own account.'],
+            ]);
+        }
+
         $user->update(['status' => 'inactive']);
+        $user->tokens()->delete();
 
         AuditLogger::log(
             $performedBy,
@@ -149,5 +162,23 @@ class UserService
         );
 
         return $user;
+    }
+
+    /**
+     * Toggle a user's active/inactive status while preventing self-deactivation.
+     *
+     * @throws ValidationException
+     */
+    public function toggleStatus(User $target, ?User $actor = null): User
+    {
+        if ($actor && $target->id === $actor->id) {
+            throw ValidationException::withMessages([
+                'status' => ['You cannot deactivate your own account.'],
+            ]);
+        }
+
+        $nextStatus = $target->status === 'active' ? 'inactive' : 'active';
+
+        return $this->update($target, ['status' => $nextStatus], $actor?->id);
     }
 }

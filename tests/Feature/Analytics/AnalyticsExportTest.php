@@ -19,7 +19,7 @@ class AnalyticsExportTest extends TestCase
 
     public function test_unauthenticated_export_request_is_rejected(): void
     {
-        $response = $this->getJson('/api/v1/analytics/export/sales');
+        $response = $this->getJson('/api/intellishop/analytics/export/sales');
         $response->assertStatus(401)
             ->assertJsonPath('error.code', 'UNAUTHENTICATED');
     }
@@ -30,7 +30,7 @@ class AnalyticsExportTest extends TestCase
 
         $response = $this->withHeaders([
             'Authorization' => 'Bearer test-analytics-service-token',
-        ])->getJson('/api/v1/analytics/export/sales');
+        ])->getJson('/api/intellishop/analytics/export/sales');
 
         $response->assertOk()
             ->assertJsonStructure([
@@ -65,7 +65,7 @@ class AnalyticsExportTest extends TestCase
 
         $headers = ['Authorization' => 'Bearer test-analytics-service-token'];
 
-        $inv = $this->withHeaders($headers)->getJson('/api/v1/analytics/export/inventory');
+        $inv = $this->withHeaders($headers)->getJson('/api/intellishop/analytics/export/inventory');
         $inv->assertOk()
             ->assertJsonStructure([
                 'data' => [
@@ -82,7 +82,7 @@ class AnalyticsExportTest extends TestCase
                 'meta' => ['total_rows'],
             ]);
 
-        $batches = $this->withHeaders($headers)->getJson('/api/v1/analytics/export/batches');
+        $batches = $this->withHeaders($headers)->getJson('/api/intellishop/analytics/export/batches');
         $batches->assertOk()
             ->assertJsonStructure([
                 'data' => [
@@ -100,7 +100,7 @@ class AnalyticsExportTest extends TestCase
                 'meta' => ['total_rows'],
             ]);
 
-        $purchases = $this->withHeaders($headers)->getJson('/api/v1/analytics/export/purchases');
+        $purchases = $this->withHeaders($headers)->getJson('/api/intellishop/analytics/export/purchases');
         $purchases->assertOk()
             ->assertJsonStructure([
                 'data' => [

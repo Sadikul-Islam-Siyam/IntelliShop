@@ -87,7 +87,7 @@ class RecommendationReviewManagerTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->manager)->postJson(
-            route('api.v1.recommendations.review', ['id' => $rec->id]),
+            route('api.intellishop.recommendations.review', ['id' => $rec->id]),
             [
                 'action' => 'approve',
                 'supplier_id' => $this->supplier->id,
@@ -143,7 +143,7 @@ class RecommendationReviewManagerTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->manager)->postJson(
-            route('api.v1.recommendations.review', ['id' => $rec->id]),
+            route('api.intellishop.recommendations.review', ['id' => $rec->id]),
             [
                 'action' => 'modify',
                 'modified_quantity' => 45,
@@ -185,7 +185,7 @@ class RecommendationReviewManagerTest extends TestCase
         $initialPoCount = PurchaseOrder::count();
 
         $response = $this->actingAs($this->manager)->postJson(
-            route('api.v1.recommendations.review', ['id' => $rec->id]),
+            route('api.intellishop.recommendations.review', ['id' => $rec->id]),
             [
                 'action' => 'reject',
                 'reason' => 'Sufficient stock at regional depot',
@@ -230,7 +230,7 @@ class RecommendationReviewManagerTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->manager)->postJson(
-            route('api.v1.recommendations.review', ['id' => $rec->id]),
+            route('api.intellishop.recommendations.review', ['id' => $rec->id]),
             [
                 'action' => 'approve',
                 'notes' => 'Schedule cycle count for aisle 3',
@@ -306,7 +306,7 @@ class RecommendationReviewManagerTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->manager)->postJson(
-            route('api.v1.recommendations.review', ['id' => $aiRec->id]),
+            route('api.intellishop.recommendations.review', ['id' => $aiRec->id]),
             [
                 'action' => 'approve',
                 'notes' => 'Approved 25% zero-waste discount',

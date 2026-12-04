@@ -210,12 +210,12 @@ class CustomerPromotionEmailTest extends TestCase
             'status' => 'active',
         ]);
 
-        $res = $this->postJson('/api/v1/promotions/send', [
+        $res = $this->postJson('/api/intellishop/promotions/send', [
             'customer_id' => $customer->id,
         ]);
         $res->assertStatus(200);
 
-        $getRes = $this->getJson('/api/v1/promotions');
+        $getRes = $this->getJson('/api/intellishop/promotions');
         $getRes->assertStatus(200);
     }
 }

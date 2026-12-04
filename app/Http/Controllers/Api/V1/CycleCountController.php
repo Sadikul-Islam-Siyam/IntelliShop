@@ -10,35 +10,18 @@ use Illuminate\Http\Request;
 
 /**
  * CycleCountController (Sub-Feature #71)
- *
- * Exposes API endpoints for phantom-inventory cycle count reconciliation:
- *  - Record physical count entry
- *  - Approve variance (posts explicit inventory ledger adjustment)
- *  - Reject variance
  */
 class CycleCountController extends Controller
 {
     public function __construct(
         protected ReconciliationService $reconciliationService
     ) {}
-
-    /**
-     * GET /api/v1/cycle-counts
-     */
     public function index(Request $request): JsonResponse
     {
-        $query = CycleCount::with(['product', 'branch', 'batch', 'countedBy', 'reviewedBy'])
-            ->latest('id');
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
-        }
-
-        if ($request->filled('branch_id')) {
-            $query->where('branch_id', (int) $request->input('branch_id'));
-        }
-
-        $counts = $query->paginate((int) $request->input('per_page', 20));
+        $counts = $this->reconciliationService->paginate(
+            $request->only(['status', 'branch_id']),
+            (int) $request->input('per_page', 20)
+        );
 
         return response()->json([
             'data' => $counts->items(),
@@ -50,10 +33,6 @@ class CycleCountController extends Controller
             ],
         ]);
     }
-
-    /**
-     * GET /api/v1/cycle-counts/{id}
-     */
     public function show(int $id): JsonResponse
     {
         $cycleCount = CycleCount::with(['product', 'branch', 'batch', 'countedBy', 'reviewedBy'])
@@ -63,10 +42,6 @@ class CycleCountController extends Controller
             'data' => $cycleCount,
         ]);
     }
-
-    /**
-     * POST /api/v1/cycle-counts/{id}/count
-     */
     public function recordCount(Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([
@@ -90,10 +65,6 @@ class CycleCountController extends Controller
             'data' => $updated,
         ]);
     }
-
-    /**
-     * POST /api/v1/cycle-counts/{id}/approve
-     */
     public function approve(Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([
@@ -113,10 +84,6 @@ class CycleCountController extends Controller
             'data' => $approved,
         ]);
     }
-
-    /**
-     * POST /api/v1/cycle-counts/{id}/reject
-     */
     public function reject(Request $request, int $id): JsonResponse
     {
         $validated = $request->validate([

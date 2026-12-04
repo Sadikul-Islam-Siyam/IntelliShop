@@ -1,14 +1,14 @@
 /**
  * IntelliShop API Client (Axios Instance)
  * Configured per Section 3.3 & Section 20.2
- * BaseURL: /api/v1
+ * BaseURL: /api/intellishop
  * Interceptors for 401 (Unauthenticated), 419 (CSRF/Session Expired), 422 (Validation)
  */
 
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: '/api/v1',
+    baseURL: '/api/intellishop',
     headers: {
         'X-Requested-With': 'XMLHttpRequest',
         'Accept': 'application/json',

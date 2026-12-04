@@ -43,7 +43,7 @@ class OverstockController extends Controller
                 Cache::forget($cacheKey);
             }
 
-            $evaluations = Cache::remember($cacheKey, now()->addMinutes(5), function () use ($selectedBranchId) {
+            $evaluations = Cache::remember($cacheKey, now()->addMinutes(60), function () use ($selectedBranchId) {
                 return $this->overstockService->runAllForBranch($selectedBranchId);
             });
         } catch (\Throwable $e) {

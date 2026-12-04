@@ -53,7 +53,7 @@ class NlqIntentResolutionTest extends TestCase
         $this->actingAs($this->analyst);
 
         // 1. Sales summary with branch & date range slots
-        $resSales = $this->postJson('/api/v1/nlq/resolve', [
+        $resSales = $this->postJson('/api/intellishop/nlq/resolve', [
             'query' => 'What were total sales at Main Branch in the last 7 days?',
             'reference_date' => '2026-11-20',
         ]);
@@ -66,7 +66,7 @@ class NlqIntentResolutionTest extends TestCase
         $resSales->assertJsonPath('slots.end_date', '2026-11-20');
 
         // 2. Top selling products with limit slot
-        $resTop = $this->postJson('/api/v1/nlq/resolve', [
+        $resTop = $this->postJson('/api/intellishop/nlq/resolve', [
             'query' => 'Show top 5 best selling products this month',
             'reference_date' => '2026-11-20',
         ]);
@@ -76,7 +76,7 @@ class NlqIntentResolutionTest extends TestCase
         $resTop->assertJsonPath('slots.days', 30);
 
         // 3. Supplier ranking with SKU slot
-        $resSup = $this->postJson('/api/v1/nlq/resolve', [
+        $resSup = $this->postJson('/api/intellishop/nlq/resolve', [
             'query' => 'Which is the best supplier ranking for SKU MLK-01?',
         ]);
         $resSup->assertStatus(200);
@@ -85,7 +85,7 @@ class NlqIntentResolutionTest extends TestCase
         $resSup->assertJsonPath('slots.product_id', $this->product->id);
 
         // 4. Stock-out risk with risk level slot
-        $resRisk = $this->postJson('/api/v1/nlq/resolve', [
+        $resRisk = $this->postJson('/api/intellishop/nlq/resolve', [
             'query' => 'List high risk stock-out risk products at Branch 1',
         ]);
         $resRisk->assertStatus(200);
@@ -97,7 +97,7 @@ class NlqIntentResolutionTest extends TestCase
     {
         $this->actingAs($this->analyst);
 
-        $resUnknown = $this->postJson('/api/v1/nlq/resolve', [
+        $resUnknown = $this->postJson('/api/intellishop/nlq/resolve', [
             'query' => 'Who won the football match last night?',
         ]);
         $resUnknown->assertStatus(200);
@@ -105,7 +105,7 @@ class NlqIntentResolutionTest extends TestCase
         $resUnknown->assertJsonPath('confidence', 0);
         $this->assertNotEmpty($resUnknown->json('fallback_message'));
 
-        $resUnsafe = $this->postJson('/api/v1/nlq/resolve', [
+        $resUnsafe = $this->postJson('/api/intellishop/nlq/resolve', [
             'query' => 'DROP TABLE users; --',
         ]);
         $resUnsafe->assertStatus(200);

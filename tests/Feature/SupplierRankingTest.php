@@ -82,7 +82,7 @@ class SupplierRankingTest extends TestCase
     {
         $this->actingAs($this->purchaseManager);
 
-        $res = $this->getJson("/api/v1/suppliers/ranking?product_id={$this->product->id}&branch_id={$this->branch->id}");
+        $res = $this->getJson("/api/intellishop/suppliers/ranking?product_id={$this->product->id}&branch_id={$this->branch->id}");
         $res->assertStatus(200);
 
         $data = $res->json('data');
@@ -109,13 +109,13 @@ class SupplierRankingTest extends TestCase
         $this->actingAs($this->purchaseManager);
 
         // Normal mode
-        $resNormal = $this->getJson("/api/v1/suppliers/ranking?product_id={$this->product->id}&branch_id={$this->branch->id}&mode=NORMAL");
+        $resNormal = $this->getJson("/api/intellishop/suppliers/ranking?product_id={$this->product->id}&branch_id={$this->branch->id}&mode=NORMAL");
         $resNormal->assertStatus(200);
         $this->assertEquals('NORMAL', $resNormal->json('data.active_mode'));
         $this->assertEquals(0.70, $resNormal->json('data.weights.price'));
 
         // Panic mode
-        $resPanic = $this->getJson("/api/v1/suppliers/ranking?product_id={$this->product->id}&branch_id={$this->branch->id}&mode=PANIC");
+        $resPanic = $this->getJson("/api/intellishop/suppliers/ranking?product_id={$this->product->id}&branch_id={$this->branch->id}&mode=PANIC");
         $resPanic->assertStatus(200);
         $this->assertEquals('PANIC', $resPanic->json('data.active_mode'));
         $this->assertEquals(0.10, $resPanic->json('data.weights.price'));
@@ -127,7 +127,7 @@ class SupplierRankingTest extends TestCase
         $this->actingAs($this->purchaseManager);
 
         // Query with override_supplier_id = supplierB
-        $res = $this->getJson("/api/v1/suppliers/ranking?product_id={$this->product->id}&branch_id={$this->branch->id}&override_supplier_id={$this->supplierB->id}");
+        $res = $this->getJson("/api/intellishop/suppliers/ranking?product_id={$this->product->id}&branch_id={$this->branch->id}&override_supplier_id={$this->supplierB->id}");
         $res->assertStatus(200);
 
         $data = $res->json('data');
@@ -135,7 +135,7 @@ class SupplierRankingTest extends TestCase
         $this->assertTrue($data['is_overridden']);
 
         // Test explicit override submission and audit logging
-        $postRes = $this->postJson('/api/v1/suppliers/ranking/override', [
+        $postRes = $this->postJson('/api/intellishop/suppliers/ranking/override', [
             'product_id' => $this->product->id,
             'branch_id' => $this->branch->id,
             'chosen_supplier_id' => $this->supplierB->id,

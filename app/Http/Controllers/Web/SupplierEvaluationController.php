@@ -22,14 +22,16 @@ class SupplierEvaluationController extends Controller
     {
         $user = $request->user();
         $branches = Branch::query()->where('status', 'active')->orderBy('name')->get();
-        $products = Product::query()->where('status', 'active')->orderBy('name')->get();
 
         $selectedBranchId = (int) ($request->input('branch_id')
             ?: $user?->branch_id
             ?: ($branches->first()?->id ?? 1));
 
-        $selectedProductId = (int) ($request->input('product_id')
-            ?: ($products->first()?->id ?? 1));
+        $selectedProduct = $request->filled('product_id')
+            ? Product::query()->where('status', 'active')->find((int) $request->input('product_id'))
+            : Product::query()->where('status', 'active')->orderBy('name')->first();
+
+        $selectedProductId = (int) ($selectedProduct?->id ?? 0);
 
         $overrides = [];
         if ($request->filled('required_quantity')) {
@@ -39,7 +41,7 @@ class SupplierEvaluationController extends Controller
             $overrides['mode'] = strtoupper((string) $request->input('mode'));
         }
 
-        $evaluation = $products->isNotEmpty()
+        $evaluation = $selectedProduct !== null
             ? $this->evaluationService->evaluate($selectedProductId, $selectedBranchId, $overrides)
             : [
                 'mode' => 'NORMAL',
@@ -53,12 +55,9 @@ class SupplierEvaluationController extends Controller
                 'alert' => null,
             ];
 
-        $selectedProduct = $products->firstWhere('id', $selectedProductId);
-
         return view('suppliers.evaluation', [
             'user' => $user,
             'branches' => $branches,
-            'products' => $products,
             'selectedBranchId' => $selectedBranchId,
             'selectedProductId' => $selectedProductId,
             'selectedProduct' => $selectedProduct,

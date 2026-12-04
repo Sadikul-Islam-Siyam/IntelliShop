@@ -132,13 +132,13 @@ class PhantomInventoryDetectionTest extends TestCase
     {
         $this->actingAs($this->inventoryManager);
 
-        $res = $this->postJson('/api/v1/phantom/run', [
+        $res = $this->postJson('/api/intellishop/phantom/run', [
             'branch_id' => $this->branch->id,
         ]);
         $res->assertStatus(200);
         $res->assertJsonStructure(['message', 'count', 'data']);
 
-        $listRes = $this->getJson('/api/v1/phantom/candidates');
+        $listRes = $this->getJson('/api/intellishop/phantom/candidates');
         $listRes->assertStatus(200);
     }
 }

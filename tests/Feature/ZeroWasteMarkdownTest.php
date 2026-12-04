@@ -217,7 +217,7 @@ class ZeroWasteMarkdownTest extends TestCase
             'status' => 'active',
         ]);
 
-        $res = $this->postJson('/api/v1/markdown/run', [
+        $res = $this->postJson('/api/intellishop/markdown/run', [
             'branch_id' => $this->branch->id,
         ]);
         $res->assertStatus(200);

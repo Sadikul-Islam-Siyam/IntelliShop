@@ -44,8 +44,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/customers/{customer}/history', [\App\Http\Controllers\Web\CustomerHistoryController::class, 'show'])->name('customers.history');
         Route::get('/history', [\App\Http\Controllers\Web\CustomerHistoryController::class, 'index'])->name('customers.history.index');
+    });
+    Route::middleware('role:admin,super-admin,branch-manager,sales-employee')->group(function () {
         Route::get('/promotions', [\App\Http\Controllers\Web\PromotionController::class, 'index'])->name('promotions.index');
         Route::post('/promotions/send', [\App\Http\Controllers\Web\PromotionController::class, 'send'])->name('promotions.send');
+        Route::post('/promotions/ai-draft', [\App\Http\Controllers\Web\PromotionController::class, 'aiDraft'])->name('promotions.ai-draft');
     });
     Route::middleware('role:admin,branch-manager,sales-employee')->group(function () {
         Route::get('/customers/create', [CustomerController::class, 'create'])->name('customers.create');
@@ -66,6 +69,37 @@ Route::middleware('auth')->group(function () {
         Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
         Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
     });
+
+    // Purchase Orders & Goods Receiving (#24, #25, #26)
+    Route::middleware('role:admin,super-admin,purchase-manager')->group(function () {
+        Route::get('/purchase-orders/create', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'create'])->name('purchase-orders.create');
+        Route::post('/purchase-orders', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'store'])->name('purchase-orders.store');
+        Route::post('/purchase-orders/{purchaseOrder}/status', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'updateStatus'])->name('purchase-orders.status');
+        Route::post('/purchase-orders/{purchaseOrder}/items', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'storeItem'])->name('purchase-orders.items.store');
+        Route::put('/purchase-orders/{purchaseOrder}/items/{item}', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'updateItem'])->name('purchase-orders.items.update');
+        Route::delete('/purchase-orders/{purchaseOrder}/items/{item}', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'destroyItem'])->name('purchase-orders.items.destroy');
+    });
+    Route::middleware('role:admin,super-admin,inventory-manager,branch-manager')->group(function () {
+        Route::get('/receiving', [\App\Http\Controllers\Web\ReceivingController::class, 'index'])->name('receiving.index');
+        Route::get('/purchase-orders/{purchaseOrder}/receive', [\App\Http\Controllers\Web\ReceivingController::class, 'create'])->name('purchase-orders.receive.form');
+        Route::post('/purchase-orders/{purchaseOrder}/receive', [\App\Http\Controllers\Web\ReceivingController::class, 'store'])->name('purchase-orders.receive.store');
+    });
+    Route::middleware('role:admin,super-admin,branch-manager,inventory-manager,purchase-manager,system-analyst')->group(function () {
+        Route::get('/purchase-orders', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'index'])->name('purchase-orders.index');
+        Route::get('/purchase-orders/{purchaseOrder}', [\App\Http\Controllers\Web\PurchaseOrderController::class, 'show'])->name('purchase-orders.show');
+    });
+    Route::middleware('role:admin,super-admin')->group(function () {
+        Route::get('/users', [\App\Http\Controllers\Web\UserController::class, 'index'])->name('users.index');
+        Route::post('/users', [\App\Http\Controllers\Web\UserController::class, 'store'])->name('users.store');
+        Route::put('/users/{managedUser}', [\App\Http\Controllers\Web\UserController::class, 'update'])->name('users.update');
+        Route::post('/users/{managedUser}/toggle-status', [\App\Http\Controllers\Web\UserController::class, 'toggleStatus'])->name('users.toggle-status');
+    });
+
+    // Personal Profile & Password Management (All authenticated roles)
+    Route::get('/profile', [\App\Http\Controllers\Web\ProfileController::class, 'show'])->name('profile.show');
+    Route::put('/profile', [\App\Http\Controllers\Web\ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [\App\Http\Controllers\Web\ProfileController::class, 'updatePassword'])->name('profile.password');
+
     Route::middleware('role:admin')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
@@ -100,6 +134,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,super-admin,system-analyst,branch-manager,inventory-manager,purchase-manager')->group(function () {
         Route::get('/reorders', [\App\Http\Controllers\Web\ReorderController::class, 'index'])->name('reorder.index');
         Route::get('/reorder', [\App\Http\Controllers\Web\ReorderController::class, 'index'])->name('reorder.show');
+    });
+    // Separation of Duties: Only Purchase Managers, Branch Managers, and Admins may approve/issue POs
+    Route::middleware('role:admin,super-admin,branch-manager,purchase-manager')->group(function () {
         Route::post('/reorders/approve', [\App\Http\Controllers\Web\ReorderController::class, 'approve'])->name('reorder.approve');
     });
 
@@ -135,6 +172,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/recommendations/{id}/review', [\App\Http\Controllers\Web\RecommendationController::class, 'review'])->name('recommendations.review');
     });
 
+    // Virtual POS Terminal / Sales Ingestion Simulator
+    Route::middleware('role:admin,super-admin,branch-manager,sales-employee,cashier')->group(function () {
+        Route::get('/pos', [\App\Http\Controllers\Web\PosController::class, 'index'])->name('pos.index');
+    });
+
     // Phantom Inventory & Cycle Count Reconciliation (#71)
     Route::middleware('role:admin,super-admin,branch-manager,inventory-manager')->group(function () {
         Route::get('/cycle-counts', [\App\Http\Controllers\Web\CycleCountController::class, 'index'])->name('cycle-counts.index');
@@ -147,5 +189,6 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:admin,super-admin,system-analyst,branch-manager,inventory-manager,purchase-manager,sales-employee')->group(function () {
         Route::get('/nlq', [\App\Http\Controllers\Web\NlqController::class, 'index'])->name('nlq.index');
         Route::post('/nlq/ask', [\App\Http\Controllers\Web\NlqController::class, 'ask'])->name('nlq.ask');
+        Route::post('/nlq/chat', [\App\Http\Controllers\Web\NlqController::class, 'chat'])->name('nlq.chat');
     });
 });

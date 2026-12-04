@@ -4,11 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dynamic Replenishment &amp; Purchase Orders — IntelliShop</title>
-    <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
-
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -27,12 +24,9 @@
         <div class="page-header">
             <div>
                 <h1 class="page-title">
-                    Dynamic Replenishment &amp; Purchase Advice
+                    Replenishment &amp; Purchase Orders
                     <span class="sr-only">Safety Stock (SS), Reorder Point (ROP), Target Stock</span>
                 </h1>
-                <p class="page-subtitle">
-                    Automated replenishment quantities, verified supplier contract terms, and purchase order approval.
-                </p>
             </div>
         </div>
 
@@ -93,11 +87,11 @@
                         <thead>
                             <tr>
                                 <th>Product</th>
-                                <th>Available Supplier</th>
-                                <th>Current Stock</th>
+                                <th>Supplier</th>
+                                <th>On Hand</th>
                                 <th>Unit Price</th>
-                                <th>Replenishment Quantity</th>
-                                <th>Total Estimated Price</th>
+                                <th>Order Qty</th>
+                                <th>Est. Total</th>
                                 <th style="text-align: right;">Action</th>
                             </tr>
                         </thead>
@@ -115,8 +109,10 @@
                                 @endphp
                                 <tr class="{{ $isConflict ? 'row-conflict' : '' }}">
                                     <td>
-                                        <div class="product-name">{{ $prod['name'] }}</div>
-                                        <div class="sku-subtext">{{ $prod['sku'] }}</div>
+                                        <button type="button" class="is-product-link" data-product-drawer="{{ $prod['id'] }}" data-branch-id="{{ $selectedBranchId }}">
+                                            {{ $prod['name'] }}
+                                        </button>
+                                        <div class="sku-subtext" style="font-family:var(--is-mono);">{{ $prod['sku'] }}</div>
                                     </td>
                                     <td>
                                         @php
@@ -142,7 +138,7 @@
                                                             data-moq="{{ $availMoq }}"
                                                             data-mult="{{ $availMult }}"
                                                             {{ $isSel ? 'selected' : '' }}>
-                                                        {{ $avail['name'] }} @if(!empty($avail['is_preferred']))(Preferred)@endif &bull; ${{ number_format($availPrice, 2) }}
+                                        {{ $avail['name'] }} @if(!empty($avail['is_preferred']))(Preferred)@endif &bull; ৳{{ number_format($availPrice, 2) }}
                                                     </option>
                                                 @endforeach
                                             </select>
@@ -161,7 +157,7 @@
                                         @endif
                                     </td>
                                     <td>
-                                        <div class="price-text" id="unit_price_display_{{ $prod['id'] }}">${{ number_format($unitPrice, 2) }}</div>
+                                            <div class="price-text" id="unit_price_display_{{ $prod['id'] }}">৳{{ number_format($unitPrice, 2) }}</div>
                                         <div class="price-sub">per unit</div>
                                     </td>
                                     <td>
@@ -171,27 +167,34 @@
                                         @elseif($finalQty > 0)
                                             <span class="final-qty-badge final-qty-order" style="font-size: 0.95rem;">{{ number_format($finalQty) }} units</span>
                                         @else
-                                            <span class="final-qty-badge final-qty-zero">0 units (Stock Sufficient)</span>
+                                            <span class="final-qty-badge final-qty-zero">Optimal</span>
                                         @endif
                                     </td>
                                     <td>
                                         @if($finalQty > 0)
-                                            <div class="total-price" id="total_price_display_{{ $prod['id'] }}">${{ number_format($totalCost, 2) }}</div>
+                                            <div class="total-price" id="total_price_display_{{ $prod['id'] }}">৳{{ number_format($totalCost, 2) }}</div>
                                         @else
-                                            <div id="total_price_display_{{ $prod['id'] }}" style="color: var(--text-muted); font-size: 0.85rem;">$0.00</div>
+                                            <div id="total_price_display_{{ $prod['id'] }}" style="color: var(--text-muted); font-size: 0.85rem;">৳0.00</div>
                                         @endif
                                     </td>
                                     <td style="text-align: right;">
+                                        @php
+                                            $canApprovePo = $user && $user->hasRole(['admin', 'super-admin', 'branch-manager', 'purchase-manager']);
+                                        @endphp
                                         @if($finalQty > 0 && !$isConflict)
-                                            <form method="POST" action="{{ route('reorder.approve') }}" style="display: inline-block;" data-async-action data-refresh-target="#reorder-results" data-success-message="Draft purchase order approved!">
-                                                @csrf
-                                                <input type="hidden" name="product_id" value="{{ $prod['id'] }}">
-                                                <input type="hidden" name="branch_id" value="{{ $selectedBranchId }}">
-                                                <input type="hidden" name="supplier_id" id="hidden_supplier_{{ $prod['id'] }}" value="{{ $supp['id'] ?? '' }}">
-                                                <input type="hidden" name="quantity" value="{{ $finalQty }}">
-                                                <input type="hidden" name="unit_price" id="hidden_price_{{ $prod['id'] }}" value="{{ $unitPrice }}">
-                                                <button type="submit" class="btn-approve" data-loading-text="Approving...">Approve Order</button>
-                                            </form>
+                                            @if($canApprovePo)
+                                                <form method="POST" action="{{ route('reorder.approve') }}" style="display: inline-block;" data-async-action data-refresh-target="#reorder-results" data-success-message="Draft purchase order approved!">
+                                                    @csrf
+                                                    <input type="hidden" name="product_id" value="{{ $prod['id'] }}">
+                                                    <input type="hidden" name="branch_id" value="{{ $selectedBranchId }}">
+                                                    <input type="hidden" name="supplier_id" id="hidden_supplier_{{ $prod['id'] }}" value="{{ $supp['id'] ?? '' }}">
+                                                    <input type="hidden" name="quantity" value="{{ $finalQty }}">
+                                                    <input type="hidden" name="unit_price" id="hidden_price_{{ $prod['id'] }}" value="{{ $unitPrice }}">
+                                                    <button type="submit" class="btn-approve" data-loading-text="Approving...">Approve Order</button>
+                                                </form>
+                                            @else
+                                                <button type="button" class="btn-approve-disabled" disabled title="Only Purchase Managers, Branch Managers, or Admins can approve POs (Separation of Duties)">View Only</button>
+                                            @endif
                                         @elseif($isConflict)
                                             <button type="button" class="btn-approve-disabled" disabled title="Cannot satisfy MOQ within capacity">Blocked</button>
                                         @else
@@ -227,16 +230,16 @@
 
             const unitPriceElem = document.getElementById('unit_price_display_' + productId);
             if (unitPriceElem) {
-                unitPriceElem.textContent = '$' + price.toFixed(2);
+                unitPriceElem.textContent = '৳' + price.toFixed(2);
             }
 
             const totalPriceElem = document.getElementById('total_price_display_' + productId);
             if (totalPriceElem) {
                 if (qty > 0) {
                     const total = qty * price;
-                    totalPriceElem.textContent = '$' + total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    totalPriceElem.textContent = '৳' + total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 } else {
-                    totalPriceElem.textContent = '$0.00';
+                    totalPriceElem.textContent = '৳0.00';
                 }
             }
 

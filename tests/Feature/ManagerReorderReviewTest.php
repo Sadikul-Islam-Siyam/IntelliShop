@@ -114,7 +114,7 @@ class ManagerReorderReviewTest extends TestCase
     {
         $this->actingAs($this->purchaseManager);
 
-        $res = $this->postJson("/api/v1/reorder/{$this->prediction->id}/review", [
+        $res = $this->postJson("/api/intellishop/reorder/{$this->prediction->id}/review", [
             'action' => 'approve',
             'notes' => 'Approved standard weekly replenishment.',
         ]);
@@ -150,7 +150,7 @@ class ManagerReorderReviewTest extends TestCase
     {
         $this->actingAs($this->purchaseManager);
 
-        $res = $this->postJson("/api/v1/reorder/{$this->prediction->id}/review", [
+        $res = $this->postJson("/api/intellishop/reorder/{$this->prediction->id}/review", [
             'action' => 'modify',
             'quantity' => 200,
             'notes' => 'Increased to 200 units ahead of festival demand.',
@@ -175,7 +175,7 @@ class ManagerReorderReviewTest extends TestCase
 
         $poCountBefore = PurchaseOrder::count();
 
-        $res = $this->postJson("/api/v1/reorder/{$this->prediction->id}/review", [
+        $res = $this->postJson("/api/intellishop/reorder/{$this->prediction->id}/review", [
             'action' => 'reject',
             'notes' => 'Stock transfer incoming from Warehouse B instead.',
         ]);

@@ -101,7 +101,7 @@ class ReorderCalculationTest extends TestCase
             'trained_at' => now(),
         ]);
 
-        $response = $this->actingAs($purchaseManager)->postJson('/api/v1/reorder/calculate', [
+        $response = $this->actingAs($purchaseManager)->postJson('/api/intellishop/reorder/calculate', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
         ]);
@@ -279,12 +279,12 @@ class ReorderCalculationTest extends TestCase
         $product = Product::query()->firstOrFail();
 
         // Cashier and Sales Employee are forbidden (403)
-        $this->actingAs($cashier)->postJson('/api/v1/reorder/calculate', [
+        $this->actingAs($cashier)->postJson('/api/intellishop/reorder/calculate', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
         ])->assertForbidden();
 
-        $this->actingAs($sales)->postJson('/api/v1/reorder/calculate', [
+        $this->actingAs($sales)->postJson('/api/intellishop/reorder/calculate', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
         ])->assertForbidden();

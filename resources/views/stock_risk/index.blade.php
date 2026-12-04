@@ -5,17 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Stock-Out Risk Classification — IntelliShop</title>
-
-    <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon-32x32.png') }}">
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-192x192.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/favicon-192x192.png') }}">
-
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Stylesheet -->
     <link rel="stylesheet" href="{{ asset('css/stock-risk.css') }}">
@@ -29,10 +22,9 @@
         <div class="page-header">
             <div>
                 <h1 class="page-title">
-                    Stock-Out Risk Classification
+                    Stock-Out Risk
                     <span class="tag-badge">{{ $branch?->name ?? 'Main Branch' }}</span>
                 </h1>
-                <p class="page-subtitle">Continuous timeline projection identifying Expected Stock-Out Dates (ESD) & supplier replenishment exposure.</p>
             </div>
         </div>
 
@@ -73,22 +65,42 @@
                     <tr>
                         <th>Product</th>
                         <th>SKU</th>
-                        <th>Current Stock</th>
-                        <th>Supplier Lead Time (L)</th>
-                        <th>Safety Stock (SS)</th>
-                        <th>Reorder Point (ROP)</th>
-                        <th>Predicted Stock-Out (ESD)</th>
-                        <th>Forecasted Demand</th>
+                        <th>Stock vs ROP</th>
+                        <th title="Supplier Lead Time (L)">Lead Time</th>
+                        <th title="Safety Stock (SS)">Safety Stock</th>
+                        <th title="Reorder Point (ROP)">ROP</th>
+                        <th title="Expected Stock-Out Date (ESD)">Stockout Est.</th>
+                        <th>Demand</th>
                         <th>Reorder Qty</th>
-                        <th>Risk Level</th>
+                        <th>Risk</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($predictions as $pred)
+                        @php
+                            $stockVal = (float) $pred->current_stock;
+                            $ropVal = max(1.0, (float) ($pred->reorder_point ?? 20));
+                            $stockPct = min(100, (int) round(($stockVal / ($ropVal * 1.5)) * 100));
+                            $meterClass = $pred->risk_level === 'HIGH' ? 'is-high' : ($pred->risk_level === 'MEDIUM' ? 'is-med' : 'is-low');
+                        @endphp
                         <tr>
-                            <td><strong>{{ $pred->product?->name ?? 'Unknown' }}</strong></td>
+                            <td>
+                                <button type="button" class="is-product-link" data-product-drawer="{{ $pred->product_id }}" data-branch-id="{{ $selectedBranchId ?? $pred->branch_id }}">
+                                    {{ $pred->product?->name ?? 'Unknown' }}
+                                </button>
+                            </td>
                             <td><code>{{ $pred->product?->sku ?? '—' }}</code></td>
-                            <td>{{ number_format((float) $pred->current_stock, 0) }} units</td>
+                            <td>
+                                <div class="is-meter">
+                                    <div class="is-meter-label">
+                                        <span>{{ number_format($stockVal, 0) }} u</span>
+                                        <span style="color:#64748b;font-weight:500;">ROP {{ number_format($ropVal, 0) }}</span>
+                                    </div>
+                                    <div class="is-meter-track">
+                                        <div class="is-meter-fill {{ $meterClass }}" style="width: {{ max(4, $stockPct) }}%;"></div>
+                                    </div>
+                                </div>
+                            </td>
                             <td>{{ $pred->lead_time_days ?? 7 }} days</td>
                             <td>{{ $pred->safety_stock !== null ? number_format((float) $pred->safety_stock, 2) : '—' }}</td>
                             <td>{{ $pred->reorder_point !== null ? number_format((float) $pred->reorder_point, 2) : '—' }}</td>
@@ -96,7 +108,7 @@
                                 @if($pred->predicted_stockout_date)
                                     <strong>{{ \Carbon\Carbon::parse($pred->predicted_stockout_date)->format('M d, Y') }}</strong>
                                 @else
-                                    <span style="color: var(--text-muted);">&gt; Horizon (Safe)</span>
+                                    <span style="color: var(--text-muted);">Safe</span>
                                 @endif
                             </td>
                             <td>{{ number_format((float) $pred->predicted_demand, 1) }}</td>

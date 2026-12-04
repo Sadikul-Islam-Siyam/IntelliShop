@@ -18,7 +18,7 @@ class DashboardController extends Controller
 
     /**
      * Retrieve role dashboard metadata for the currently authenticated user.
-     * Endpoint: GET /api/v1/dashboard
+     * Endpoint: GET /api/intellishop/dashboard
      */
     public function index(Request $request): JsonResponse
     {
@@ -66,7 +66,7 @@ class DashboardController extends Controller
 
     /**
      * Retrieve metadata and widgets for a specific role dashboard.
-     * Endpoint: GET /api/v1/dashboard/{role}
+     * Endpoint: GET /api/intellishop/dashboard/{role}
      */
     public function show(Request $request, string $role): JsonResponse
     {

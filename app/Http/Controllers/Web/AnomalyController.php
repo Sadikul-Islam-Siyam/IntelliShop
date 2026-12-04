@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\SalesAnomaly;
-use App\Services\AuditLogger;
 use App\Services\SalesAnomalyService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,18 +21,12 @@ class AnomalyController extends Controller
         $user = $request->user();
         $branches = Branch::query()->where('status', 'active')->orderBy('name')->get();
         $selectedBranchId = $request->filled('branch_id') ? (int) $request->input('branch_id') : $user?->branch_id;
-        $selectedStatus = $request->input('status', '');
+        $selectedStatus = (string) $request->input('status', '');
 
-        $query = SalesAnomaly::query()
-            ->with(['product:id,name,sku,category_id', 'branch:id,name'])
-            ->when($selectedBranchId, fn ($q) => $q->where('branch_id', $selectedBranchId))
-            ->when($selectedStatus !== '', fn ($q) => $q->where('status', $selectedStatus))
-            ->latest('detected_date');
-
-        $anomalies = $query->get()->map(function (SalesAnomaly $anomaly) {
-            $anomaly->setAttribute('context', $this->anomalyService->buildContextForAnomaly($anomaly));
-            return $anomaly;
-        });
+        $anomalies = $this->anomalyService->paginate([
+            'branch_id' => $selectedBranchId,
+            'status' => $selectedStatus !== '' ? $selectedStatus : null,
+        ], 25)->withQueryString();
 
         return view('anomalies.index', [
             'user' => $user,
@@ -51,29 +44,14 @@ class AnomalyController extends Controller
             'notes' => 'nullable|string|max:500',
         ]);
 
-        $normalized = match (strtolower($validated['action'])) {
-            'acknowledge', 'acknowledged' => 'acknowledged',
-            'explain', 'explained' => 'explained',
-            'dismiss', 'dismissed' => 'dismissed',
-        };
-
-        $anomaly->update([
-            'status' => $normalized,
-            'notes' => $validated['notes'] ?? $anomaly->notes,
-        ]);
-
-        AuditLogger::log(
+        $result = $this->anomalyService->review(
+            $anomaly,
+            (string) $validated['action'],
+            $validated['notes'] ?? null,
             $request->user()?->id,
-            'anomaly.review',
-            'sales_anomalies',
-            $anomaly->id,
-            [
-                'action' => $normalized,
-                'notes' => $validated['notes'] ?? null,
-            ],
             $request->ip()
         );
 
-        return redirect()->back()->with('success', "Anomaly #{$anomaly->id} marked as {$normalized}.");
+        return redirect()->back()->with('success', "Anomaly #{$anomaly->id} marked as {$result['status']}.");
     }
 }

@@ -108,7 +108,7 @@ class CustomerHistoryTest extends TestCase
         ]);
 
         $response = $this->actingAs($salesEmployee)
-            ->getJson("/api/v1/customers/{$customer->id}/history");
+            ->getJson("/api/intellishop/customers/{$customer->id}/history");
 
         $response->assertOk()
             ->assertJsonPath('customer.id', $customer->id)
@@ -156,7 +156,7 @@ class CustomerHistoryTest extends TestCase
 
         // Inventory manager does not have Sales Employee+ access to customer history
         $this->actingAs($inventoryManager)
-            ->getJson("/api/v1/customers/{$customer->id}/history")
+            ->getJson("/api/intellishop/customers/{$customer->id}/history")
             ->assertForbidden();
     }
 }

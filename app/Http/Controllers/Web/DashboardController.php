@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Services\Ai\MorningBriefingService;
 use App\Services\DashboardWidgetService;
+use App\Services\Reports\ReportChartService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,7 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 class DashboardController extends Controller
 {
     public function __construct(
-        protected DashboardWidgetService $widgetService
+        protected DashboardWidgetService $widgetService,
+        protected MorningBriefingService $briefingService,
+        protected ReportChartService $chartService
     ) {}
 
     /**
@@ -58,7 +63,32 @@ class DashboardController extends Controller
             abort(Response::HTTP_FORBIDDEN, 'Access denied. You do not have permission to access this dashboard.');
         }
 
-        $widgets = $this->widgetService->getWidgetsForRole($user, $normalizedSlug);
+        $widgetCacheKey = sprintf('dashboard_widgets_v1:%d:%s', $user->id, $normalizedSlug);
+        $widgets = app()->runningUnitTests()
+            ? $this->widgetService->getWidgetsForRole($user, $normalizedSlug)
+            : Cache::remember($widgetCacheKey, 60, fn () => $this->widgetService->getWidgetsForRole($user, $normalizedSlug));
+        $briefing = $this->briefingService->getBriefing(
+            $user,
+            $normalizedSlug,
+            $request->boolean('refresh_briefing')
+        );
+
+        $chartCacheKey = sprintf('dashboard_charts_v1:%d:%s', $user->id, $normalizedSlug);
+        $buildCharts = function () use ($user): array {
+            $filters = [
+                'date_from' => now()->subDays(30)->toDateString(),
+                'date_to' => now()->toDateString(),
+            ];
+
+            return [
+                'sales_trend' => $this->chartService->buildCharts($filters, $user, 'sales_trend'),
+                'stock_risk' => $this->chartService->buildCharts($filters, $user, 'stock_risk'),
+            ];
+        };
+
+        $dashboardCharts = app()->runningUnitTests()
+            ? $buildCharts()
+            : Cache::remember($chartCacheKey, 60, $buildCharts);
 
         return view('dashboard', [
             'user' => $user,
@@ -66,6 +96,8 @@ class DashboardController extends Controller
             'roleSlug' => $normalizedSlug,
             'permissions' => $user->getPermissions(),
             'widgets' => $widgets,
+            'briefing' => $briefing,
+            'dashboardCharts' => $dashboardCharts,
         ]);
     }
 }

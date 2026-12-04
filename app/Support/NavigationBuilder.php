@@ -50,6 +50,13 @@ class NavigationBuilder
                 'group' => 'Operations',
                 'items' => [
                     [
+                        'label' => 'POS Terminal',
+                        'href' => route('pos.index'),
+                        'icon' => 'shopping-bag',
+                        'match' => ['/pos'],
+                        'roles' => ['admin', 'super-admin', 'branch-manager', 'sales-employee', 'cashier'],
+                    ],
+                    [
                         'label' => 'Branches',
                         'href' => route('branches.index'),
                         'icon' => 'building',
@@ -68,7 +75,7 @@ class NavigationBuilder
                         'href' => route('promotions.index'),
                         'icon' => 'tag',
                         'match' => ['/promotions'],
-                        'roles' => ['admin', 'super-admin', 'branch-manager', 'sales-employee', 'cashier'],
+                        'roles' => ['admin', 'super-admin', 'branch-manager', 'sales-employee'],
                     ],
                     [
                         'label' => 'Suppliers',
@@ -84,6 +91,20 @@ class NavigationBuilder
                         'icon' => 'award',
                         'match' => ['/suppliers/evaluate', '/suppliers/ranking'],
                         'roles' => ['admin', 'super-admin', 'branch-manager', 'inventory-manager', 'purchase-manager', 'system-analyst'],
+                    ],
+                    [
+                        'label' => 'Purchase Orders',
+                        'href' => route('purchase-orders.index'),
+                        'icon' => 'file-text',
+                        'match' => ['/purchase-orders'],
+                        'roles' => ['admin', 'super-admin', 'branch-manager', 'inventory-manager', 'purchase-manager', 'system-analyst'],
+                    ],
+                    [
+                        'label' => 'Goods Receiving',
+                        'href' => route('receiving.index'),
+                        'icon' => 'package-plus',
+                        'match' => ['/receiving'],
+                        'roles' => ['admin', 'super-admin', 'branch-manager', 'inventory-manager'],
                     ],
                 ],
             ],
@@ -117,6 +138,13 @@ class NavigationBuilder
                         'icon' => 'layers',
                         'match' => ['/overstock', '/slow-moving'],
                         'roles' => ['admin', 'super-admin', 'system-analyst', 'branch-manager', 'inventory-manager', 'purchase-manager'],
+                    ],
+                    [
+                        'label' => 'Cycle Counts',
+                        'href' => route('cycle-counts.index'),
+                        'icon' => 'clipboard-check',
+                        'match' => ['/cycle-counts'],
+                        'roles' => ['admin', 'super-admin', 'branch-manager', 'inventory-manager'],
                     ],
                 ],
             ],
@@ -164,6 +192,13 @@ class NavigationBuilder
                 'group' => 'Administration',
                 'items' => [
                     [
+                        'label' => 'Users',
+                        'href' => route('users.index'),
+                        'icon' => 'users',
+                        'match' => ['/users'],
+                        'roles' => ['admin', 'super-admin'],
+                    ],
+                    [
                         'label' => 'Audit Logs',
                         'href' => route('audit-logs.index'),
                         'icon' => 'shield',
@@ -200,6 +235,64 @@ class NavigationBuilder
         }
 
         return $filtered;
+    }
+
+    /**
+     * Build InvenTree-style topbar domain tabs (each linking to its first authorized item)
+     * plus the active group's contextual sub-navigation items.
+     *
+     * @return array{tabs: array<int, array<string, mixed>>, subnav: array<int, array<string, mixed>>, activeGroup: ?string}
+     */
+    public static function topNavigation(?User $user): array
+    {
+        $groups = self::sidebarGroups($user);
+        $shortLabels = [
+            'Overview' => 'Dashboard',
+            'Operations' => 'Operations',
+            'Inventory & Planning' => 'Inventory',
+            'Analytics & AI' => 'AI & Analytics',
+            'Administration' => 'Admin',
+        ];
+
+        $tabs = [];
+        $activeSubnav = [];
+        $activeGroup = null;
+
+        foreach ($groups as $group) {
+            if (empty($group['items'])) {
+                continue;
+            }
+
+            $isGroupActive = false;
+            foreach ($group['items'] as $item) {
+                if (!empty($item['active'])) {
+                    $isGroupActive = true;
+                    break;
+                }
+            }
+
+            $firstItem = $group['items'][0];
+            $label = $shortLabels[$group['group']] ?? $group['group'];
+
+            $tabs[] = [
+                'label' => $label,
+                'group' => $group['group'],
+                'href' => $firstItem['href'],
+                'active' => $isGroupActive,
+                'count' => count($group['items']),
+            ];
+
+            if ($isGroupActive && count($group['items']) > 1) {
+                $activeSubnav = $group['items'];
+                $activeGroup = $label;
+            }
+        }
+
+        return [
+            'tabs' => $tabs,
+            'subnav' => $activeSubnav,
+            'activeGroup' => $activeGroup,
+        ];
     }
 
     /**

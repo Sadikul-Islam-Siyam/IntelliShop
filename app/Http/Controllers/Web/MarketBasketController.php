@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Models\MarketBasketRule;
 use App\Models\Product;
 use App\Services\MarketBasketService;
 use Illuminate\Http\RedirectResponse;
@@ -19,27 +18,21 @@ class MarketBasketController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
-        $products = Product::query()->where('status', 'active')->orderBy('name')->get();
-        $selectedProductId = $request->filled('product_id') ? (int) $request->input('product_id') : ($products->first()?->id ?? null);
-        $selectedProduct = $selectedProductId ? Product::find($selectedProductId) : null;
+        $selectedProduct = $request->filled('product_id')
+            ? Product::query()->where('status', 'active')->find((int) $request->input('product_id'))
+            : Product::query()->where('status', 'active')->orderBy('name')->first();
 
-        $rules = MarketBasketRule::query()
-            ->with(['antecedent:id,name,sku,selling_price', 'consequent:id,name,sku,selling_price'])
-            ->when($request->filled('filter_product_id'), function ($q) use ($request) {
-                $pid = (int) $request->input('filter_product_id');
-                $q->where('antecedent_product_id', $pid)->orWhere('consequent_product_id', $pid);
-            })
-            ->orderByDesc('lift')
-            ->orderByDesc('confidence')
-            ->get();
+        $filterProductId = $request->filled('filter_product_id')
+            ? (int) $request->input('filter_product_id')
+            : null;
 
+        $rules = $this->basketService->listRules($filterProductId);
         $crossSellWidgetRules = $selectedProduct
             ? $this->basketService->getCrossSellForProduct($selectedProduct, 5)
             : collect();
 
         return view('market_basket.index', [
             'user' => $user,
-            'products' => $products,
             'selectedProduct' => $selectedProduct,
             'rules' => $rules,
             'crossSellWidgetRules' => $crossSellWidgetRules,

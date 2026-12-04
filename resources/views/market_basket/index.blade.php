@@ -19,8 +19,7 @@
         <div class="card" style="margin-bottom: 1.5rem;">
             <div class="workspace-header">
                 <div>
-                    <h2>Market Basket Affinity &amp; Cross-Sell Display</h2>
-                    <p class="welcome-subtitle">Association rule mining (Support, Confidence, Lift) for POS and product cross-sell widgets.</p>
+                    <h2>Market Basket</h2>
                 </div>
                 <form method="POST" action="{{ route('market-basket.run') }}" data-async-action data-refresh-target="#market-basket-results" data-success-message="Association rules mined and updated.">
                     @csrf

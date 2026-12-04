@@ -193,7 +193,7 @@ class SupplierEvaluationTest extends TestCase
             'fulfillment_rate' => 0.9600,
         ]);
 
-        $response = $this->actingAs($purchaseManager)->postJson('/api/v1/suppliers/evaluate', [
+        $response = $this->actingAs($purchaseManager)->postJson('/api/intellishop/suppliers/evaluate', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
             'required_quantity' => 50,
@@ -255,7 +255,7 @@ class SupplierEvaluationTest extends TestCase
         ]);
 
         // 1. NORMAL Mode (stock = 150 > ROP = 100): B wins (0.943), A (0.893), C (0.892)
-        $normalRes = $this->actingAs($purchaseManager)->postJson('/api/v1/suppliers/evaluate', [
+        $normalRes = $this->actingAs($purchaseManager)->postJson('/api/intellishop/suppliers/evaluate', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
             'required_quantity' => 50,
@@ -273,7 +273,7 @@ class SupplierEvaluationTest extends TestCase
         $this->assertEqualsWithDelta(0.892, (float) $normalRanking[$supC->id]['score'], 0.001);
 
         // 2. WARNING Mode (stock = 80 <= ROP = 100, > 10% ROP = 10): C wins (0.921), A (0.835), B (0.829)
-        $warningRes = $this->actingAs($purchaseManager)->postJson('/api/v1/suppliers/evaluate', [
+        $warningRes = $this->actingAs($purchaseManager)->postJson('/api/intellishop/suppliers/evaluate', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
             'required_quantity' => 50,
@@ -291,7 +291,7 @@ class SupplierEvaluationTest extends TestCase
         $this->assertEqualsWithDelta(0.921, (float) $warningRanking[$supC->id]['score'], 0.001);
 
         // 3. PANIC Mode (stock = 8 <= 10% of ROP = 10): C wins (0.967), A (0.701), B (0.600)
-        $panicRes = $this->actingAs($purchaseManager)->postJson('/api/v1/suppliers/evaluate', [
+        $panicRes = $this->actingAs($purchaseManager)->postJson('/api/intellishop/suppliers/evaluate', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
             'required_quantity' => 50,
@@ -319,7 +319,7 @@ class SupplierEvaluationTest extends TestCase
 
         ProductSupplier::query()->where('product_id', $product->id)->delete();
 
-        $res = $this->actingAs($purchaseManager)->postJson('/api/v1/suppliers/evaluate', [
+        $res = $this->actingAs($purchaseManager)->postJson('/api/intellishop/suppliers/evaluate', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
             'required_quantity' => 50,

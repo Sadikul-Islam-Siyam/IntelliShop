@@ -46,11 +46,15 @@ class StockRiskController extends Controller
         $freshness = ($invStats->c ?? 0) . ':' . ($invStats->q ?? 0);
         $syncKey = "ux:stock_risk_sync:branch:{$selectedBranchId}:h:{$horizonDays}:" . md5($freshness);
 
-        if ($request->boolean('refresh') || app()->runningUnitTests() || !Cache::has($syncKey)) {
+        $hasExistingPredictions = StockPrediction::query()
+            ->where('branch_id', $selectedBranchId)
+            ->exists();
+
+        if ($request->boolean('refresh') || app()->runningUnitTests() || (!$hasExistingPredictions && !Cache::has($syncKey))) {
             $this->forecastService->ensureBranchForecasts($selectedBranchId, $horizonDays);
             $this->stockRiskService->ensureBranchPredictions($selectedBranchId, false, $horizonDays);
             if (!app()->runningUnitTests()) {
-                Cache::put($syncKey, true, now()->addMinutes(5));
+                Cache::put($syncKey, true, now()->addMinutes(60));
             }
         }
 
@@ -74,7 +78,6 @@ class StockRiskController extends Controller
             END ASC
         ")->orderBy('predicted_stockout_date', 'asc')->get();
 
-        $products = Product::query()->where('status', 'active')->orderBy('name')->get();
         $branch = Branch::query()->find($selectedBranchId);
 
         return view('stock_risk.index', [
@@ -84,7 +87,6 @@ class StockRiskController extends Controller
             'selectedBranchId' => $selectedBranchId,
             'selectedRisk' => $selectedRisk,
             'predictions' => $predictions,
-            'products' => $products,
             'horizonDays' => $horizonDays,
         ]);
     }

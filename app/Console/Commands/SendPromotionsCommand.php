@@ -41,7 +41,7 @@ class SendPromotionsCommand extends Command
         $this->info('Starting promotion evaluation...');
         $result = $engine->run($customer);
 
-        $this->info("Completed promotion run: {$result['dispatched_count']} queued, {$result['skipped_count']} skipped.");
+        $this->info("Completed promotion run: {$result['dispatched_count']} processed, {$result['skipped_count']} skipped.");
 
         return Command::SUCCESS;
     }
