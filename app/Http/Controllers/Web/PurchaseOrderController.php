@@ -12,7 +12,6 @@ use App\Models\Supplier;
 use App\Services\PurchaseOrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PurchaseOrderController extends Controller
@@ -33,52 +32,22 @@ class PurchaseOrderController extends Controller
         $search = trim((string) $request->query('search', ''));
         $onlyAuto = $request->query('source') === 'auto';
 
-        $query = PurchaseOrder::query()
-            ->with(['supplier:id,name', 'branch:id,name', 'creator:id,name'])
-            ->withCount('items')
-            ->orderByDesc('id');
+        $purchaseOrders = $this->purchaseOrderService->paginate([
+            'branch_id' => $selectedBranchId,
+            'supplier_id' => $selectedSupplierId,
+            'status' => $selectedStatus,
+            'is_auto_generated' => $onlyAuto ? true : null,
+            'search' => $search,
+        ], 20)->withQueryString();
 
-        if ($selectedBranchId) {
-            $query->where('branch_id', $selectedBranchId);
-        }
-        if ($selectedSupplierId) {
-            $query->where('supplier_id', $selectedSupplierId);
-        }
-        if ($selectedStatus === 'receivable') {
-            $query->whereIn('status', [
-                PurchaseOrder::STATUS_APPROVED,
-                PurchaseOrder::STATUS_ORDERED,
-                PurchaseOrder::STATUS_PARTIALLY_RECEIVED,
-            ]);
-        } elseif ($selectedStatus !== '') {
-            $query->where('status', $selectedStatus);
-        }
-        if ($onlyAuto) {
-            $query->where('is_auto_generated', true);
-        }
-        if ($search !== '') {
-            $cleanId = ltrim($search, '#POpo-');
-            $query->where(function ($q) use ($search, $cleanId): void {
-                if (ctype_digit($cleanId)) {
-                    $q->orWhere('id', (int) $cleanId);
-                }
-                $q->orWhereHas('supplier', fn ($sq) => $sq->where('name', 'like', "%{$search}%"));
-            });
-        }
-
-        $kpiQuery = DB::table('purchase_orders')
-            ->select('status', DB::raw('COUNT(*) as total'));
-        if ($selectedBranchId) {
-            $kpiQuery->where('branch_id', $selectedBranchId);
-        }
-        $statusCounts = $kpiQuery->groupBy('status')->pluck('total', 'status')->all();
+        $statusCounts = $this->purchaseOrderService->statusCounts($selectedBranchId);
 
         $roleSlug = $user?->role ? strtolower(str_replace([' ', '_'], '-', (string) $user->role->name)) : '';
         $canCreate = in_array($roleSlug, ['admin', 'administrator', 'super-admin', 'purchase-manager'], true);
         $canReceive = in_array($roleSlug, ['admin', 'administrator', 'super-admin', 'inventory-manager', 'branch-manager'], true);
 
         return view('purchase_orders.index', [
-            'purchaseOrders' => $query->paginate(20)->withQueryString(),
+            'purchaseOrders' => $purchaseOrders,
             'branches' => $branches,
             'suppliers' => $suppliers,
             'selectedBranchId' => $selectedBranchId,

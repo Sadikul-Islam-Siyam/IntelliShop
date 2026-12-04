@@ -20,7 +20,7 @@ class ReceivingController extends Controller
     ) {}
 
     /**
-     * GET /api/v1/receiving/products?branch_id=1&q=...&all=1
+     * GET /api/intellishop/receiving/products?branch_id=1&q=...&all=1
      * Fast barcode/SKU/name lookup with branch stock & cost/expiry metadata.
      */
     public function products(Request $request): JsonResponse
@@ -70,7 +70,7 @@ class ReceivingController extends Controller
     }
 
     /**
-     * POST /api/v1/receiving/products
+     * POST /api/intellishop/receiving/products
      * Quick-register a product & barcode missing from the database directly on the Goods Receiving panel.
      */
     public function registerProduct(Request $request): JsonResponse
@@ -106,7 +106,7 @@ class ReceivingController extends Controller
     }
 
     /**
-     * POST /api/v1/receiving/suppliers
+     * POST /api/intellishop/receiving/suppliers
      * Quick-register a supplier directly from the Goods Receiving supplier selector.
      */
     public function registerSupplier(Request $request): JsonResponse
@@ -170,7 +170,7 @@ class ReceivingController extends Controller
     }
 
     /**
-     * POST /api/v1/receiving/direct
+     * POST /api/intellishop/receiving/direct
      * Receive scanned products directly into branch inventory (creating purchases, batches, stock_in ledger).
      */
     public function receiveDirect(Request $request): JsonResponse
@@ -199,10 +199,6 @@ class ReceivingController extends Controller
             'data' => $result,
         ], 201);
     }
-
-    /**
-     * POST /api/v1/purchase-orders/{purchaseOrder}/receive
-     */
     public function store(Request $request, PurchaseOrder $purchaseOrder): JsonResponse
     {
         $validated = $request->validate([

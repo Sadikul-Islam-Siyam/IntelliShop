@@ -13,40 +13,12 @@ class PurchaseOrderController extends Controller
     public function __construct(
         protected PurchaseOrderService $purchaseOrderService
     ) {}
-
-    /**
-     * GET /api/v1/purchase-orders
-     */
     public function index(Request $request): JsonResponse
     {
-        $perPage = min(100, max(1, (int) $request->query('per_page', 20)));
-        $query = PurchaseOrder::query()
-            ->with(['supplier:id,name', 'branch:id,name', 'creator:id,name'])
-            ->withCount('items')
-            ->orderByDesc('id');
-
-        if ($request->filled('branch_id')) {
-            $query->where('branch_id', (int) $request->query('branch_id'));
-        }
-        if ($request->filled('supplier_id')) {
-            $query->where('supplier_id', (int) $request->query('supplier_id'));
-        }
-        if ($status = trim((string) $request->query('status', ''))) {
-            if ($status === 'receivable') {
-                $query->whereIn('status', [
-                    PurchaseOrder::STATUS_APPROVED,
-                    PurchaseOrder::STATUS_ORDERED,
-                    PurchaseOrder::STATUS_PARTIALLY_RECEIVED,
-                ]);
-            } else {
-                $query->where('status', $status);
-            }
-        }
-        if ($request->filled('is_auto_generated')) {
-            $query->where('is_auto_generated', filter_var($request->query('is_auto_generated'), FILTER_VALIDATE_BOOLEAN));
-        }
-
-        $paginated = $query->paginate($perPage);
+        $paginated = $this->purchaseOrderService->paginate(
+            $request->only(['branch_id', 'supplier_id', 'status', 'is_auto_generated', 'search']),
+            (int) $request->query('per_page', 20)
+        );
 
         return response()->json([
             'data' => $paginated->items(),
@@ -58,10 +30,6 @@ class PurchaseOrderController extends Controller
             ],
         ]);
     }
-
-    /**
-     * POST /api/v1/purchase-orders
-     */
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -78,29 +46,12 @@ class PurchaseOrderController extends Controller
             'data' => $po,
         ], 201);
     }
-
-    /**
-     * GET /api/v1/purchase-orders/{purchaseOrder}
-     */
     public function show(PurchaseOrder $purchaseOrder): JsonResponse
     {
-        $purchaseOrder->load([
-            'supplier:id,name,contact_person,phone,email',
-            'branch:id,name,address',
-            'creator:id,name',
-            'items.product:id,name,sku,barcode,is_expiry_tracked,shelf_life_days',
-            'purchases.product:id,name,sku',
-            'purchases.receiver:id,name',
-        ]);
-
         return response()->json([
-            'data' => $purchaseOrder,
+            'data' => $this->purchaseOrderService->loadDetails($purchaseOrder),
         ]);
     }
-
-    /**
-     * PATCH /api/v1/purchase-orders/{purchaseOrder}
-     */
     public function update(Request $request, PurchaseOrder $purchaseOrder): JsonResponse
     {
         $validated = $request->validate([
@@ -122,6 +73,23 @@ class PurchaseOrderController extends Controller
 
         return response()->json([
             'data' => $purchaseOrder->fresh(['supplier', 'branch', 'creator', 'items.product']),
+        ]);
+    }
+    public function updateStatus(Request $request, PurchaseOrder $purchaseOrder): JsonResponse
+    {
+        $validated = $request->validate([
+            'status' => 'required|string|in:pending,approved,ordered,cancelled',
+        ]);
+
+        $updated = $this->purchaseOrderService->updateStatus(
+            $purchaseOrder,
+            (string) $validated['status'],
+            $request->user()?->id
+        );
+
+        return response()->json([
+            'message' => "Purchase Order #{$updated->id} updated to {$updated->status}.",
+            'data' => $updated,
         ]);
     }
 }

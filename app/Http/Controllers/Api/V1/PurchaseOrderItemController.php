@@ -16,7 +16,7 @@ class PurchaseOrderItemController extends Controller
     ) {}
 
     /**
-     * POST /api/v1/purchase-orders/{purchaseOrder}/items
+     * POST /api/intellishop/purchase-orders/{purchaseOrder}/items
      * Supports either a single item payload or an `items` array.
      */
     public function store(Request $request, PurchaseOrder $purchaseOrder): JsonResponse
@@ -68,7 +68,7 @@ class PurchaseOrderItemController extends Controller
     }
 
     /**
-     * PUT/PATCH /api/v1/purchase-orders/{purchaseOrder}/items/{item}
+     * PUT/PATCH /api/intellishop/purchase-orders/{purchaseOrder}/items/{item}
      */
     public function update(Request $request, PurchaseOrder $purchaseOrder, PurchaseOrderItem $item): JsonResponse
     {
@@ -89,10 +89,6 @@ class PurchaseOrderItemController extends Controller
             ],
         ]);
     }
-
-    /**
-     * DELETE /api/v1/purchase-orders/{purchaseOrder}/items/{item}
-     */
     public function destroy(Request $request, PurchaseOrder $purchaseOrder, PurchaseOrderItem $item): JsonResponse
     {
         $po = $this->purchaseOrderService->removeItem($purchaseOrder, $item, $request->user()?->id);
