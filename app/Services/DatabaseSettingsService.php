@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Contracts\SettingsService;
 use App\Models\SystemSetting;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class DatabaseSettingsService implements SettingsService
@@ -121,6 +123,65 @@ class DatabaseSettingsService implements SettingsService
         }
 
         return (string) $value;
+    }
+
+    /**
+     * Return all settings hydrated with typed values and short display keys.
+     *
+     * @return Collection<int, SystemSetting>
+     */
+    public function allWithValues(): Collection
+    {
+        $settings = SystemSetting::query()
+            ->orderBy('setting_group')
+            ->orderBy('setting_key')
+            ->get();
+
+        foreach ($settings as $setting) {
+            $setting->typed_value = $this->get($setting->setting_key);
+            $setting->short_key = Str::after(
+                $setting->setting_key,
+                $setting->setting_group . '_'
+            );
+        }
+
+        return $settings;
+    }
+
+    /**
+     * Present settings in the standard REST API array format.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function presentAll(): Collection
+    {
+        return $this->allWithValues()->map(fn (SystemSetting $setting) => [
+            'group' => $setting->setting_group,
+            'key' => $setting->setting_key,
+            'value' => $setting->typed_value,
+            'value_type' => $setting->value_type,
+            'description' => $setting->description,
+            'updated_at' => $setting->updated_at,
+        ]);
+    }
+
+    /**
+     * Validate & apply a batch of setting key => value updates.
+     *
+     * @param  array<string, mixed>  $settingsMap
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function updateBatch(array $settingsMap): Collection
+    {
+        foreach ($settingsMap as $key => $value) {
+            $setting = SystemSetting::query()->where('setting_key', $key)->firstOrFail();
+            if ($setting->value_type === 'json' && is_string($value)) {
+                $value = json_decode($value, true, 512, JSON_THROW_ON_ERROR);
+            }
+            $this->set($key, $value);
+        }
+
+        return $this->presentAll();
     }
 
     private function cacheKey(string $key): string
