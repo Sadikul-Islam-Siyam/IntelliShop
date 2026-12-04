@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\CycleCount;
-use App\Services\AuditLogger;
 use App\Services\PhantomInventoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +16,7 @@ class PhantomInventoryController extends Controller
 
     /**
      * Run phantom inventory detection.
-     * Endpoint: POST /api/v1/phantom/run
+     * Endpoint: POST /api/intellishop/phantom/run
      */
     public function run(Request $request): JsonResponse
     {
@@ -42,7 +41,7 @@ class PhantomInventoryController extends Controller
 
     /**
      * List open phantom inventory cycle count tasks.
-     * Endpoint: GET /api/v1/phantom/candidates
+     * Endpoint: GET /api/intellishop/phantom/candidates
      */
     public function candidates(Request $request): JsonResponse
     {

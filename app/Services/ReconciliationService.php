@@ -6,6 +6,7 @@ use App\Contracts\InventoryService;
 use App\Contracts\SettingsService;
 use App\Models\CycleCount;
 use App\Models\User;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
 
 class ReconciliationService
@@ -14,6 +15,27 @@ class ReconciliationService
         protected InventoryService $inventoryService,
         protected SettingsService $settingsService
     ) {}
+
+    /**
+     * Paginate cycle count tasks with optional status and branch filters.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginate(array $filters = [], int $perPage = 20): LengthAwarePaginator
+    {
+        $query = CycleCount::with(['product', 'branch', 'batch', 'countedBy', 'reviewedBy'])
+            ->latest('id');
+
+        if (!empty($filters['status'])) {
+            $query->where('status', (string) $filters['status']);
+        }
+
+        if (!empty($filters['branch_id'])) {
+            $query->where('branch_id', (int) $filters['branch_id']);
+        }
+
+        return $query->paginate(min(max($perPage, 1), 100));
+    }
 
     /**
      * Record physical count entry for a cycle count task.
