@@ -1,0 +1,88 @@
+/* Shared Payment Summary, Cash Received & Change Due Module */
+.is-pay-mono {
+    font-family: var(--is-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+.is-pay-summary-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.45rem 0;
+    margin-bottom: 0.45rem;
+    border-top: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.is-pay-cash-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 0.55rem 0.7rem;
+    margin-bottom: 0.65rem;
+}
+
+.is-pay-cash-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.is-pay-cash-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #475569;
+    margin: 0;
+}
+
+.is-pay-cash-input {
+    width: 120px;
+    height: 32px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 0 8px;
+    font-size: 0.84rem;
+    font-family: var(--is-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    text-align: right;
+    background: #fff;
+    color: #0f172a;
+    box-sizing: border-box;
+}
+
+.is-pay-cash-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+.is-pay-change-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.is-pay-change-line.is-ok {
+    color: #059669;
+}
+
+.is-pay-change-line.is-short {
+    color: #dc2626;
+}
+
+.is-pay-submit-btn:disabled {
+    opacity: 0.48 !important;
+    cursor: not-allowed !important;
+    background: #94a3b8 !important;
+    border-color: #94a3b8 !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
