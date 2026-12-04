@@ -6,6 +6,8 @@ use App\Jobs\PromotionJob;
 use App\Models\Customer;
 use App\Models\Discount;
 use App\Models\Product;
+use App\Models\ProductPromotion;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -260,6 +262,30 @@ class PromotionEngineService
         }
 
         return null;
+    }
+
+    /**
+     * Paginate sent/logged promotion history.
+     */
+    public function paginateHistory(int $perPage = 25): LengthAwarePaginator
+    {
+        return ProductPromotion::with(['customer:id,name,email', 'product:id,name,sku'])
+            ->latest('sent_at')
+            ->paginate(min(max($perPage, 1), 100));
+    }
+
+    /**
+     * Compute promotion dashboard summary metrics.
+     *
+     * @return array{total_sent: int, total_opened: int, total_customers: int}
+     */
+    public function summary(): array
+    {
+        return [
+            'total_sent' => ProductPromotion::where('status', 'sent')->count(),
+            'total_opened' => ProductPromotion::where('opened', true)->count(),
+            'total_customers' => Customer::whereNotNull('email')->count(),
+        ];
     }
 
     protected function buildMessage(Customer $customer, Product $product, Discount $discount): string
