@@ -70,7 +70,7 @@ class StockRiskTest extends TestCase
             ['quantity_available' => 15, 'quantity_reserved' => 0]
         );
 
-        $response = $this->actingAs($analyst)->postJson('/api/v1/stock-risk/run', [
+        $response = $this->actingAs($analyst)->postJson('/api/intellishop/stock-risk/run', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
             'horizon' => 14,
@@ -128,7 +128,7 @@ class StockRiskTest extends TestCase
         $branch = Branch::query()->firstOrFail();
         $product = Product::query()->firstOrFail();
 
-        $response = $this->actingAs($cashier)->postJson('/api/v1/stock-risk/run', [
+        $response = $this->actingAs($cashier)->postJson('/api/intellishop/stock-risk/run', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
         ]);

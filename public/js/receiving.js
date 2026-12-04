@@ -225,7 +225,7 @@
                 supplier_id: selectedSupplier ? Number(selectedSupplier.id) : null,
             };
 
-            const res = await fetch('/api/v1/receiving/products', {
+            const res = await fetch('/api/intellishop/receiving/products', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -468,7 +468,7 @@
     async function fetchSuppliers(query) {
         try {
             const q = String(query || '').trim();
-            const res = await fetch(`/api/v1/suppliers?per_page=8&search=${encodeURIComponent(q)}`, {
+            const res = await fetch(`/api/intellishop/suppliers?per_page=8&search=${encodeURIComponent(q)}`, {
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
             });
@@ -523,7 +523,7 @@
         newSupSaveBtn.textContent = 'Saving...';
 
         try {
-            const res = await fetch('/api/v1/receiving/suppliers', {
+            const res = await fetch('/api/intellishop/receiving/suppliers', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -583,7 +583,7 @@
         let match = barcodeIndex.get(key);
         if (!match) {
             try {
-                const res = await fetch(`/api/v1/receiving/products?branch_id=${encodeURIComponent(branchSel.value)}&q=${encodeURIComponent(code)}`, {
+                const res = await fetch(`/api/intellishop/receiving/products?branch_id=${encodeURIComponent(branchSel.value)}&q=${encodeURIComponent(code)}`, {
                     headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                     credentials: 'same-origin',
                 });
@@ -617,7 +617,7 @@
 
     async function refreshBranchCatalog() {
         try {
-            const res = await fetch(`/api/v1/receiving/products?branch_id=${encodeURIComponent(branchSel.value)}&all=1`, {
+            const res = await fetch(`/api/intellishop/receiving/products?branch_id=${encodeURIComponent(branchSel.value)}&all=1`, {
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
                 credentials: 'same-origin',
             });
@@ -706,7 +706,7 @@
             const ctx = captureCanvas.getContext('2d');
             ctx.drawImage(liveVideo, 0, 0, w, h);
             const dataUrl = captureCanvas.toDataURL('image/jpeg', 0.85);
-            const res = await fetch('/api/v1/receiving/barcode/decode', {
+            const res = await fetch('/api/intellishop/receiving/barcode/decode', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -922,7 +922,7 @@
         submitBtn.innerHTML = '<span class="is-spinner"></span>Adding to Inventory...';
 
         try {
-            const res = await fetch('/api/v1/receiving/direct', {
+            const res = await fetch('/api/intellishop/receiving/direct', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

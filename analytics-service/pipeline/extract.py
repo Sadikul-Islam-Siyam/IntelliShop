@@ -23,7 +23,7 @@ def fetch_sales_export(
         params.append(f"branch_id={int(branch_id)}")
 
     query = "&".join(params)
-    url = f"{base_url.rstrip('/')}/api/v1/analytics/export/sales?{query}"
+    url = f"{base_url.rstrip('/')}/api/intellishop/analytics/export/sales?{query}"
     req = urllib.request.Request(
         url,
         headers={

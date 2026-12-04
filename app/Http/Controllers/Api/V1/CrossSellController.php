@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
  * CrossSellController (Sub-Feature #56)
  *
  * Serves top market-basket cross-sell product suggestions for the POS terminal
- * and product detail widgets (`GET /api/v1/crosssell/{product}`).
+ * and product detail widgets (`GET /api/intellishop/crosssell/{product}`).
  */
 class CrossSellController extends Controller
 {
@@ -22,7 +22,7 @@ class CrossSellController extends Controller
     ) {}
 
     /**
-     * GET /api/v1/crosssell/{product}
+     * GET /api/intellishop/crosssell/{product}
      * Retrieve top cross-sell recommendations for a scanned or viewed product.
      */
     public function show(Request $request, Product $product): JsonResponse

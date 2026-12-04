@@ -23,13 +23,13 @@ use Illuminate\Http\Request;
  * ProductIntelligenceController
  *
  * Powers the InvenTree-inspired Product 360° Slide-Over Drawer
- * (`GET /api/v1/products/{product}/intelligence`) and Global Quick Search
- * (`GET /api/v1/quick-search`).
+ * (`GET /api/intellishop/products/{product}/intelligence`) and Global Quick Search
+ * (`GET /api/intellishop/quick-search`).
  */
 class ProductIntelligenceController extends Controller
 {
     /**
-     * GET /api/v1/products/{product}/intelligence?branch_id=...
+     * GET /api/intellishop/products/{product}/intelligence?branch_id=...
      * Aggregates stock health, 14-day demand forecast, top suppliers, cross-sell rules,
      * and open operational alerts for a single product at a branch.
      */
@@ -190,7 +190,7 @@ class ProductIntelligenceController extends Controller
     }
 
     /**
-     * GET /api/v1/quick-search?q=...
+     * GET /api/intellishop/quick-search?q=...
      * Global topbar spotlight search across products, suppliers, customers, and authorized modules.
      */
     public function quickSearch(Request $request): JsonResponse

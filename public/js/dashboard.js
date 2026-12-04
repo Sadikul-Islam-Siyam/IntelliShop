@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
         // Fetch authenticated user dashboard metadata via REST API
-        const response = await axios.get('/api/v1/dashboard', {
+        const response = await axios.get('/api/intellishop/dashboard', {
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
                 'X-CSRF-TOKEN': csrfToken || '',

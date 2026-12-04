@@ -17,7 +17,7 @@ class MarkdownController extends Controller
 
     /**
      * Run batch markdown evaluation.
-     * Endpoint: POST /api/v1/markdown/run
+     * Endpoint: POST /api/intellishop/markdown/run
      */
     public function run(Request $request): JsonResponse
     {
@@ -38,7 +38,7 @@ class MarkdownController extends Controller
 
     /**
      * List existing markdown recommendations.
-     * Endpoint: GET /api/v1/markdown/recommendations
+     * Endpoint: GET /api/intellishop/markdown/recommendations
      */
     public function index(Request $request): JsonResponse
     {
@@ -57,7 +57,7 @@ class MarkdownController extends Controller
 
     /**
      * Approve a markdown recommendation and create batch discount.
-     * Endpoint: POST /api/v1/markdown/{recommendation}/approve
+     * Endpoint: POST /api/intellishop/markdown/{recommendation}/approve
      */
     public function approve(Request $request, MarkdownRecommendation $recommendation): JsonResponse
     {
@@ -87,7 +87,7 @@ class MarkdownController extends Controller
 
     /**
      * Reject a markdown recommendation.
-     * Endpoint: POST /api/v1/markdown/{recommendation}/reject
+     * Endpoint: POST /api/intellishop/markdown/{recommendation}/reject
      */
     public function reject(Request $request, MarkdownRecommendation $recommendation): JsonResponse
     {

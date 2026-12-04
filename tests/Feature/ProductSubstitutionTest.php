@@ -203,7 +203,7 @@ class ProductSubstitutionTest extends TestCase
             'status' => 'active',
         ]);
 
-        $res = $this->getJson("/api/v1/pos/substitutes/{$target->id}?branch_id={$this->branch->id}");
+        $res = $this->getJson("/api/intellishop/pos/substitutes/{$target->id}?branch_id={$this->branch->id}");
         $res->assertStatus(200);
         $res->assertJsonStructure([
             'target_product' => ['id', 'name', 'selling_price'],

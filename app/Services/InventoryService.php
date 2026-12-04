@@ -5,10 +5,49 @@ namespace App\Services;
 use App\Contracts\InventoryService as InventoryServiceContract;
 use App\Models\Inventory;
 use App\Models\InventoryBatch;
+use App\Models\User;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class InventoryService implements InventoryServiceContract
 {
+    /**
+     * Paginate inventory stock records with optional branch, product, search, and low-stock filters.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginateStock(User $actor, array $filters = [], int $perPage = 25): LengthAwarePaginator
+    {
+        $query = Inventory::query()
+            ->with(['product:id,name,sku,barcode,selling_price,cost_price,min_stock_level,reorder_point,status', 'branch:id,name'])
+            ->orderBy('branch_id')
+            ->orderBy('product_id');
+
+        if (!empty($filters['branch_id'])) {
+            $query->where('branch_id', (int) $filters['branch_id']);
+        } elseif (!$actor->isAdmin() && !$actor->isSuperAdmin() && $actor->branch_id) {
+            $query->where('branch_id', (int) $actor->branch_id);
+        }
+
+        if (!empty($filters['product_id'])) {
+            $query->where('product_id', (int) $filters['product_id']);
+        }
+
+        if ($search = trim((string) ($filters['search'] ?? ''))) {
+            $query->whereHas('product', fn ($q) => $q->where('name', 'like', "%{$search}%")
+                ->orWhere('sku', 'like', "%{$search}%")
+                ->orWhere('barcode', 'like', "%{$search}%"));
+        }
+
+        if (!empty($filters['low_stock_only'])) {
+            $query->whereHas('product', function ($q) {
+                $q->whereColumn('inventory.quantity_available', '<=', 'products.reorder_point');
+            });
+        }
+
+        return $query->paginate(min(max($perPage, 1), 100));
+    }
+
     /**
      * The single canonical application choke point for changing inventory balances.
      * Records signed inventory movements into the immutable inventory_transactions ledger.

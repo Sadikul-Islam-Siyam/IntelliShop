@@ -164,7 +164,7 @@ class SalesInventoryReportsTest extends TestCase
         ]);
 
         // 1. Filter by last 7 days across all branches
-        $resAll = $this->getJson('/api/v1/reports/sales?' . http_build_query([
+        $resAll = $this->getJson('/api/intellishop/reports/sales?' . http_build_query([
             'start_date' => Carbon::today()->subDays(7)->toDateString(),
             'end_date' => Carbon::today()->toDateString(),
         ]));
@@ -176,7 +176,7 @@ class SalesInventoryReportsTest extends TestCase
         $this->assertTrue((bool) $resAll->json('reconciliation.reconciled'));
 
         // 2. Filter by Branch 1 only
-        $resBranch1 = $this->getJson('/api/v1/reports/sales?' . http_build_query([
+        $resBranch1 = $this->getJson('/api/intellishop/reports/sales?' . http_build_query([
             'branch_id' => $this->branch1->id,
             'start_date' => Carbon::today()->subDays(7)->toDateString(),
             'end_date' => Carbon::today()->toDateString(),
@@ -190,7 +190,7 @@ class SalesInventoryReportsTest extends TestCase
 
         // 3. Branch Manager is strictly scoped to their own branch even if requesting Branch 2
         $this->actingAs($this->branchManager1);
-        $resScoped = $this->getJson('/api/v1/reports/sales?' . http_build_query([
+        $resScoped = $this->getJson('/api/intellishop/reports/sales?' . http_build_query([
             'branch_id' => $this->branch2->id,
             'start_date' => Carbon::today()->subDays(7)->toDateString(),
             'end_date' => Carbon::today()->toDateString(),
@@ -226,7 +226,7 @@ class SalesInventoryReportsTest extends TestCase
             ['quantity_available' => 50, 'quantity_reserved' => 0]
         );
 
-        $res = $this->getJson('/api/v1/reports/inventory?branch_id=' . $this->branch1->id);
+        $res = $this->getJson('/api/intellishop/reports/inventory?branch_id=' . $this->branch1->id);
         $res->assertStatus(200);
         $this->assertEquals(70, $res->json('summary.total_units_on_hand'));
         $this->assertEquals(270.00, (float) $res->json('summary.total_cost_valuation'));
@@ -252,7 +252,7 @@ class SalesInventoryReportsTest extends TestCase
             'generated_at' => now(),
         ]);
 
-        $resAll = $this->getJson('/api/v1/reports/charts');
+        $resAll = $this->getJson('/api/intellishop/reports/charts');
         $resAll->assertStatus(200);
         $resAll->assertJsonStructure([
             'labels',
@@ -266,7 +266,7 @@ class SalesInventoryReportsTest extends TestCase
             ],
         ]);
 
-        $resRisk = $this->getJson('/api/v1/reports/charts/risk?branch_id=' . $this->branch1->id);
+        $resRisk = $this->getJson('/api/intellishop/reports/charts/risk?branch_id=' . $this->branch1->id);
         $resRisk->assertStatus(200);
         $this->assertEquals('doughnut', $resRisk->json('chart_type'));
         $this->assertEquals(['HIGH Risk', 'MEDIUM Risk', 'LOW Risk'], $resRisk->json('labels'));

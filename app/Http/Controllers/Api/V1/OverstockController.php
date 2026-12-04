@@ -16,7 +16,7 @@ class OverstockController extends Controller
     ) {}
 
     /**
-     * POST /api/v1/overstock/run
+     * POST /api/intellishop/overstock/run
      * Trigger slow-moving (#50) and overstock (#51) evaluation for a product or an entire branch.
      * Access: Analyst+
      */
@@ -94,7 +94,7 @@ class OverstockController extends Controller
     }
 
     /**
-     * GET /api/v1/overstock/alerts
+     * GET /api/intellishop/overstock/alerts
      * Return open overstock and slow-moving alerts from ai_recommendations (#51).
      * Access: Manager roles
      */

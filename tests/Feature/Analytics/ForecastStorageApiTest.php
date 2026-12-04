@@ -23,7 +23,7 @@ class ForecastStorageApiTest extends TestCase
         $branch = Branch::query()->firstOrFail();
         $product = Product::query()->where('sku', 'MILK-1L-001')->firstOrFail();
 
-        $response = $this->actingAs($analyst)->postJson('/api/v1/forecasts/run', [
+        $response = $this->actingAs($analyst)->postJson('/api/intellishop/forecasts/run', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
             'horizon' => 10,
@@ -102,7 +102,7 @@ class ForecastStorageApiTest extends TestCase
         $branch = Branch::query()->firstOrFail();
         $product = Product::query()->firstOrFail();
 
-        $response = $this->actingAs($cashier)->postJson('/api/v1/forecasts/run', [
+        $response = $this->actingAs($cashier)->postJson('/api/intellishop/forecasts/run', [
             'product_id' => $product->id,
             'branch_id' => $branch->id,
             'horizon' => 7,
