@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Contracts\SettingsService;
 use App\Models\CycleCount;
 use App\Models\Inventory;
-use App\Models\Product;
 use App\Models\SaleItem;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;

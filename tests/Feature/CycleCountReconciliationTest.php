@@ -82,7 +82,7 @@ class CycleCountReconciliationTest extends TestCase
 
         // Worker physical count is 42 (deficiency: variance = 42 - 50 = -8)
         $response = $this->actingAs($this->inventoryManager)->postJson(
-            route('api.v1.cycle-counts.count', ['id' => $cycleCount->id]),
+            route('api.intellishop.cycle-counts.count', ['id' => $cycleCount->id]),
             [
                 'physical_quantity' => 42,
                 'variance_reason' => 'Damaged cans removed from shelf',
@@ -124,7 +124,7 @@ class CycleCountReconciliationTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->adminUser)->postJson(
-            route('api.v1.cycle-counts.approve', ['id' => $cycleCount->id]),
+            route('api.intellishop.cycle-counts.approve', ['id' => $cycleCount->id]),
             ['notes' => 'Confirmed stock shrinkage on aisle 4']
         );
 
@@ -175,7 +175,7 @@ class CycleCountReconciliationTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->adminUser)->postJson(
-            route('api.v1.cycle-counts.reject', ['id' => $cycleCount->id]),
+            route('api.intellishop.cycle-counts.reject', ['id' => $cycleCount->id]),
             ['reason' => 'Miscount suspected; recount requested']
         );
 
@@ -218,7 +218,7 @@ class CycleCountReconciliationTest extends TestCase
 
         // Standard inventory manager cannot approve >= 50 unit variance
         $response = $this->actingAs($this->inventoryManager)->postJson(
-            route('api.v1.cycle-counts.approve', ['id' => $cycleCount->id]),
+            route('api.intellishop.cycle-counts.approve', ['id' => $cycleCount->id]),
             ['notes' => 'Attempting manager approval']
         );
 
@@ -228,7 +228,7 @@ class CycleCountReconciliationTest extends TestCase
 
         // Admin can approve
         $adminResponse = $this->actingAs($this->adminUser)->postJson(
-            route('api.v1.cycle-counts.approve', ['id' => $cycleCount->id]),
+            route('api.intellishop.cycle-counts.approve', ['id' => $cycleCount->id]),
             ['notes' => 'Super/Admin approval granted']
         );
 
