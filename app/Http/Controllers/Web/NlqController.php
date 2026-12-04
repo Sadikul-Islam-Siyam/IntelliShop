@@ -2,34 +2,39 @@
 
 namespace App\Http\Controllers\Web;
 
-use App\Http\Controllers\Api\V1\NlqController as ApiNlqController;
 use App\Http\Controllers\Controller;
-use App\Services\NlqIntentService;
+use App\Services\Nlq\NlqQueryService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class NlqController extends Controller
 {
     public function __construct(
-        protected NlqIntentService $nlqIntentService,
-        protected ApiNlqController $apiNlqController
+        protected NlqQueryService $nlqQueryService
     ) {}
 
     public function index(Request $request): View
     {
         $user = $request->user();
-        $query = trim((string) $request->input('query', ''));
+        $query = trim((string) $request->input('query', $request->input('question', '')));
         $answer = null;
         $error = null;
 
         if ($query !== '') {
             try {
-                $response = $this->apiNlqController->ask($request);
-                $data = $response->getData(true);
-                if ($response->status() >= 400) {
-                    $error = $data['message'] ?? 'Unable to process natural-language question.';
+                $referenceDate = $request->input('reference_date');
+                $result = $this->nlqQueryService->ask(
+                    $query,
+                    $user,
+                    is_string($referenceDate) ? $referenceDate : null,
+                    $request->ip()
+                );
+
+                if ($result['status'] >= 400) {
+                    $error = $result['payload']['message'] ?? 'Unable to process natural-language question.';
                 } else {
-                    $answer = $data;
+                    $answer = $result['payload'];
                 }
             } catch (\Throwable $e) {
                 $error = $e->getMessage();
@@ -49,8 +54,20 @@ class NlqController extends Controller
         return $this->index($request);
     }
 
-    public function chat(Request $request): \Illuminate\Http\JsonResponse
+    public function chat(Request $request): JsonResponse
     {
-        return $this->apiNlqController->chat($request);
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'max:1000'],
+            'history' => ['nullable', 'array', 'max:12'],
+            'history.*.role' => ['required_with:history', 'string', 'in:user,assistant'],
+            'history.*.content' => ['required_with:history', 'string', 'max:1000'],
+        ]);
+
+        return response()->json($this->nlqQueryService->chat(
+            (string) $validated['message'],
+            $request->user(),
+            $validated['history'] ?? [],
+            $request->ip()
+        ));
     }
 }

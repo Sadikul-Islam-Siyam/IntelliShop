@@ -87,7 +87,7 @@ class NlqAnswerComposerAuditTest extends TestCase
 
     public function test_ask_endpoint_returns_narrative_table_sources_and_writes_audit_log(): void
     {
-        $response = $this->actingAs($this->adminUser)->postJson('/api/v1/nlq/ask', [
+        $response = $this->actingAs($this->adminUser)->postJson('/api/intellishop/nlq/ask', [
             'query' => 'Show top 5 best selling products this month',
             'reference_date' => now()->toDateString(),
         ]);
@@ -131,7 +131,7 @@ class NlqAnswerComposerAuditTest extends TestCase
 
     public function test_cross_branch_query_returns_403_and_logs_audit_forbidden(): void
     {
-        $response = $this->actingAs($this->branchManager1)->postJson('/api/v1/nlq/ask', [
+        $response = $this->actingAs($this->branchManager1)->postJson('/api/intellishop/nlq/ask', [
             'query' => "What were total sales at Uptown Depot in the last 7 days?",
         ]);
 
